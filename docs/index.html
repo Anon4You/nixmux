@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nixmux documentation</title>
+  <meta name="description" content="Nix-on-Droid-style Nix environment for Termux on Android, powered by proot.">
+  <link rel="icon" href="nixmux.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top">
+      <img src="nixmux.png" alt="" width="36" height="36">
+      <span>nixmux</span>
+    </a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="#install">Install</a>
+      <a href="#configuration">Configuration</a>
+      <a href="#cli">CLI</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+      <a class="nav-cta" href="https://github.com/Anon4You/nixmux">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="page">
+    <aside class="sidebar" aria-label="Contents">
+      <p class="sidebar-title">Documentation</p>
+      <nav>
+        <a href="#overview">Overview</a>
+        <a href="#requirements">Requirements</a>
+        <a href="#install">Install</a>
+        <a href="#first-login">First login</a>
+        <a href="#cli">Commands</a>
+        <a href="#bind-mounts">Home and binds</a>
+        <a href="#configuration">Configuration</a>
+        <a href="#options">Options</a>
+        <a href="#flakes">Flakes</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#updating">Updating</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#limitations">Limitations</a>
+      </nav>
+    </aside>
+
+    <main id="content">
+      <section id="top" class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Termux + Nix + proot</p>
+          <h1>Nix on Android,<br>the Termux way.</h1>
+          <p class="lead">
+            nixmux brings a Nix-on-Droid-style environment to Termux: nixpkgs,
+            declarative <code>nixmux.conf</code> configuration, generations, and
+            rollback — without a separate Android app.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="#install">Get started</a>
+            <a class="button secondary" href="https://github.com/Anon4You/nixmux">View source</a>
+          </div>
+        </div>
+        <pre class="hero-code"><code><span class="prompt">~ $</span> nixmux login
+Welcome to Nixmux!
+
+<span class="prompt">nixmux@nixmux:~ $</span> nix-env -iA nixpkgs.hello
+<span class="prompt">nixmux@nixmux:~ $</span> hello
+Hello, world!</code></pre>
+      </section>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>
+          nixmux runs a normal <strong>aarch64-linux</strong> Nix and glibc userland
+          inside Termux using proot path translation. It is not full NixOS: there is
+          no systemd, PID 1, root, kernel control, or namespaces.
+        </p>
+        <div class="cards">
+          <div class="card">
+            <h3>Declarative</h3>
+            <p>Manage packages and environment settings from one Nix module.</p>
+          </div>
+          <div class="card">
+            <h3>Reversible</h3>
+            <p>Every switch creates a generation. Roll back when needed.</p>
+          </div>
+          <div class="card">
+            <h3>Self-contained</h3>
+            <p>The rootfs lives under Termux app-private storage.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="requirements">
+        <h2>Requirements</h2>
+        <ul>
+          <li>aarch64 Android device with <a href="https://termux.dev">Termux</a> (not the Play Store build).</li>
+          <li>Network access on first setup.</li>
+          <li>Enough free space for the Nix store: hundreds of MB to a few GB.</li>
+        </ul>
+        <p>Install the Termux packages first:</p>
+        <pre><code>pkg install bash coreutils curl tar xz-utils proot</code></pre>
+        <p class="note">
+          nixmux uses Termux's native <code>proot</code> package. It does not bundle
+          or compile its own proot binary.
+        </p>
+      </section>
+
+      <section id="install">
+        <h2>Install</h2>
+        <p>Install the host CLI into Termux's <code>$PREFIX/bin</code>:</p>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux \
+  -o "$PREFIX/bin/nixmux"
+chmod +x "$PREFIX/bin/nixmux"</code></pre>
+        <p>Download and install the latest aarch64 bootstrap:</p>
+        <pre><code>nixmux install</code></pre>
+        <p>Start the environment:</p>
+        <pre><code>nixmux login</code></pre>
+        <p>
+          The rootfs is installed at <code>$PREFIX/var/lib/nixmux/rootfs</code>.
+          To replace an existing installation, use <code>nixmux install --reinstall</code>.
+        </p>
+      </section>
+
+      <section id="first-login">
+        <h2>First login</h2>
+        <p>On the first login, nixmux will:</p>
+        <ol>
+          <li>Set up the default Nix profile.</li>
+          <li>Download and unpack the nixpkgs and nixmux channels.</li>
+          <li>Build the first generation and update <code>/etc</code>.</li>
+          <li>Install the guest <code>nixmux</code> command and shell defaults.</li>
+          <li>Drop you into bash.</li>
+        </ol>
+        <p class="note">
+          Unpacking nixpkgs is CPU-heavy under proot and can take several minutes
+          on a phone. This happens once; later logins are fast.
+        </p>
+        <p>After the first login, default settings live in:</p>
+        <pre><code>~/.config/nixmux/nixmux.conf</code></pre>
+      </section>
+
+      <section id="cli">
+        <h2>Commands</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Command</th><th>What it does</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>nixmux install</code></td><td>Download and install the bootstrap.</td></tr>
+              <tr><td><code>nixmux login</code></td><td>Enter the guest environment.</td></tr>
+              <tr><td><code>nixmux run CMD</code></td><td>Run one command in the guest.</td></tr>
+              <tr><td><code>nixmux switch</code></td><td>Build and activate the current config.</td></tr>
+              <tr><td><code>nixmux build</code></td><td>Build the activation package only.</td></tr>
+              <tr><td><code>nixmux rollback</code></td><td>Activate the previous generation.</td></tr>
+              <tr><td><code>nixmux generations</code></td><td>List available generations.</td></tr>
+              <tr><td><code>nixmux switch-generation N</code></td><td>Activate generation <code>N</code>.</td></tr>
+              <tr><td><code>nixmux remove</code></td><td>Delete the rootfs and all nixmux data.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <code>switch</code>, <code>build</code>, <code>rollback</code>,
+          <code>generations</code>, and <code>switch-generation</code> also work
+          from inside the guest.
+        </p>
+      </section>
+
+      <section id="bind-mounts">
+        <h2>Home and bind mounts</h2>
+        <p>
+          By default the guest has a private <code>/home</code> inside the rootfs.
+          Termux's home directory is not exposed unless you ask for it.
+        </p>
+        <pre><code>nixmux login --shared-home
+nixmux run --shared-home nixmux switch --flake /home/.config/nixmux</code></pre>
+        <p>Other useful options:</p>
+        <pre><code>nixmux login -b /sdcard/projects:/projects
+nixmux login -e EDITOR=vim
+nixmux login --isolated
+nixmux run -w /tmp uname -a</code></pre>
+        <ul>
+          <li><code>--shared-home</code> binds Termux's home to guest <code>/home</code>.</li>
+          <li><code>-b SRC:DST</code> adds a custom proot bind mount.</li>
+          <li><code>-w DIR</code> sets the initial working directory.</li>
+          <li><code>-e K=V</code> sets an environment variable inside the guest.</li>
+          <li><code>--isolated</code> skips binding <code>/storage</code>.</li>
+        </ul>
+      </section>
+
+      <section id="configuration">
+        <h2>Configuration</h2>
+        <p>
+          <code>nixmux.conf</code> is a Nix module expression, evaluated by the Nix
+          module system. A minimal config looks like this:
+        </p>
+        <pre><code>{ config, lib, pkgs, ... }:
+
+{
+  environment.packages = with pkgs; [
+    vim
+    git
+    curl
+    ripgrep
+  ];
+
+  environment.etcBackupExtension = ".bak";
+  system.stateVersion = "24.05";
+
+  # time.timeZone = "Europe/Berlin";
+  # environment.sessionVariables.EDITOR = "vim";
+  # nix.extraOptions = ''
+  #   experimental-features = nix-command flakes
+  # '';
+}</code></pre>
+        <p>Apply changes with:</p>
+        <pre><code>nixmux switch</code></pre>
+        <p>
+          If an activation fails, fix the config and run <code>nixmux switch</code>
+          again. To go back, run <code>nixmux rollback</code>.
+        </p>
+      </section>
+
+      <section id="options">
+        <h2>Common options</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Option</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>environment.packages</code></td><td>Packages installed into the user profile.</td></tr>
+              <tr><td><code>environment.etc</code></td><td>Files managed under <code>/etc</code>.</td></tr>
+              <tr><td><code>environment.etcBackupExtension</code></td><td>Back up conflicting <code>/etc</code> files instead of failing.</td></tr>
+              <tr><td><code>environment.sessionVariables</code></td><td>Environment variables set at login.</td></tr>
+              <tr><td><code>environment.motd</code></td><td>Message printed when entering the guest.</td></tr>
+              <tr><td><code>nix.*</code></td><td>Nix options, package, and extra settings.</td></tr>
+              <tr><td><code>time.timeZone</code></td><td>Set the guest time zone.</td></tr>
+              <tr><td><code>networking.*</code></td><td>Hosts and resolver configuration.</td></tr>
+              <tr><td><code>user.*</code></td><td>User name, group, shell, and related settings.</td></tr>
+              <tr><td><code>home-manager.*</code></td><td>Home Manager integration after adding the channel.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          The default shell setup includes a colored, git-aware prompt and common
+          aliases in <code>~/.bashrc</code>. It is installed only when the file is
+          missing; edit it freely.
+        </p>
+      </section>
+
+      <section id="flakes">
+        <h2>Flakes</h2>
+        <p>Inside the guest, point nixmux at a flake directory:</p>
+        <pre><code>nixmux switch --flake ~/.config/nixmux</code></pre>
+        <p>From Termux, with the flake in your Termux home:</p>
+        <pre><code>nixmux run --shared-home nixmux switch --flake /home/.config/nixmux</code></pre>
+        <p>A minimal flake:</p>
+        <pre><code>{
+  description = "Minimal nixmux configuration using flakes.";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixmux = {
+      url = "github:Anon4You/nixmux";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, nixmux }: {
+    nixmuxConfigurations.default = nixmux.lib.nixmuxConfiguration {
+      pkgs = import nixpkgs { system = "aarch64-linux"; };
+      modules = [ ./nixmux.conf ];
+    };
+  };
+}</code></pre>
+      </section>
+
+      <section id="how-it-works">
+        <h2>How it works</h2>
+        <ul>
+          <li>The host CLI extracts a bootstrap archive containing an official Nix 2.20.5 aarch64 store closure, <code>/bin/sh</code>, initial <code>/etc</code>, and the guest login script.</li>
+          <li>It starts Termux's <code>proot</code> with <code>-r rootfs</code> and binds Android runtime paths, a writable <code>/dev/shm</code>, and fake <code>/proc/stat</code> and <code>/proc/uptime</code> when Android blocks them.</li>
+          <li>Inside proot, standard aarch64-linux binaries from <code>cache.nixos.org</code> run normally. Nix uses <code>sandbox = false</code>, single-user mode, and the device's real Termux uid/gid.</li>
+          <li>The guest command evaluates the config through the module system, builds an activation package, updates <code>/etc/static</code>, links <code>/bin/sh</code> and <code>/usr/bin/env</code>, updates the login script and user profile, and keeps generations under <code>/nix/var/nix/profiles/nixmux</code>.</li>
+        </ul>
+      </section>
+
+      <section id="updating">
+        <h2>Updating existing installs</h2>
+        <p>Inside the guest, update the nixmux channel and switch:</p>
+        <pre><code>nix-channel --update nixmux
+nixmux switch</code></pre>
+        <p>
+          To update nixpkgs as well, run <code>nix-channel --update</code> without
+          arguments. To rebuild the bootstrap/rootfs itself, reinstall from Termux:
+        </p>
+        <pre><code>nixmux install --reinstall</code></pre>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+
+        <h3>First login is slow</h3>
+        <p>
+          Downloading and unpacking nixpkgs is CPU-heavy under proot. It can take
+          several minutes. Subsequent logins are much faster.
+        </p>
+
+        <h3>Builds get killed</h3>
+        <p>
+          Android's phantom process killer or battery optimization can stop large
+          builds. Keep Termux in the foreground, keep the screen awake, or disable
+          battery restrictions for Termux.
+        </p>
+
+        <h3>proot is missing</h3>
+        <pre><code>pkg install proot</code></pre>
+
+        <h3>Termux home looks empty in the guest</h3>
+        <p>
+          That is expected. The guest uses a private <code>/home</code> by default.
+          Use <code>nixmux login --shared-home</code> or bind a directory explicitly.
+        </p>
+
+        <h3>Do not mix bionic binaries into the guest</h3>
+        <p>
+          The guest runs glibc aarch64-linux binaries. Do not copy Termux bionic
+          executables or libraries into the nixmux rootfs.
+        </p>
+      </section>
+
+      <section id="limitations">
+        <h2>Limitations</h2>
+        <ul>
+          <li>No NixOS services or systemd; this is a userland environment only.</li>
+          <li>Only aarch64 is supported.</li>
+          <li>proot is ptrace-based and depends on the device and kernel.</li>
+          <li>Keep the rootfs in app-private storage; avoid moving it to shared storage.</li>
+          <li>On-device builds are slower than on a desktop; prefer binary substitutes.</li>
+        </ul>
+      </section>
+
+      <section id="credits">
+        <h2>Credits and license</h2>
+        <p>
+          nixmux is based on the MIT-licensed architecture and modules of
+          <a href="https://github.com/nix-community/nix-on-droid">Nix-on-Droid</a>.
+          See the repository's <code>LICENSE</code> and <code>AUTHORS</code>.
+        </p>
+        <p>MIT licensed.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <p>Built for <a href="https://termux.dev">Termux</a>. Maintained by <a href="https://github.com/Anon4You">Anon4You</a>.</p>
+  </footer>
+</body>
+</html>
