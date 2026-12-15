@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Small regression check for bin/nixmux using a fake proot-static.
 
-set -euo pipefail
+set -euxo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
