@@ -1,20 +1,56 @@
+<img width="150" height="150" align="left" hspace="10" style="float: left; margin: 0 10px 0 0;" alt="nixmux logo" src="docs/nixmux.png">
+
 # nixmux
 
-Nix-on-Droid-style Nix environment for **Android/Termux** on **aarch64**, powered by
-proot and a prebuilt bootstrap. It gives you Nix, nixpkgs, declarative
-`nixmux.conf` configuration, generations and rollback — inside Termux.
+**A Nix-on-Droid-style Nix environment for Termux on Android.**
 
-It is **not full NixOS**: there is no systemd, PID 1, root, kernel control or
-namespaces. Like Nix-on-Droid, it uses proot path translation to run the normal
-`aarch64-linux` Nix/glibc userland.
+Declarative, proot-based aarch64 Nix userland with nixpkgs, `nixmux.conf`,
+generations, and rollback — right inside Termux.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Anon4You/nixmux/build.yml?branch=main&style=flat-square&label=CI)](https://github.com/Anon4You/nixmux/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Anon4You/nixmux?style=flat-square&label=release)](https://github.com/Anon4You/nixmux/releases)
+[![License](https://img.shields.io/github/license/Anon4You/nixmux?style=flat-square&label=license)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Android%2FTermux%20aarch64-3ddc84?style=flat-square&logo=android&logoColor=white)](#requirements)
+[![Nix](https://img.shields.io/badge/Nix-2.20.5-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org)
+[![proot](https://img.shields.io/badge/runtime-proot-8b5cf6?style=flat-square)](#how-it-works)
+
+## Overview
+
+nixmux brings the Nix + module/activation model of
+[Nix-on-Droid](https://github.com/nix-community/nix-on-droid) to Termux. It
+extracts a prebuilt rootfs, runs the normal `aarch64-linux` Nix/glibc userland
+under proot, and lets you manage packages and environment settings from a single
+`nixmux.conf`.
+
+It is **not full NixOS**: there is no systemd, PID 1, root, kernel control, or
+namespaces. Like Nix-on-Droid, it uses proot path translation so standard
+binaries from `cache.nixos.org` work inside Termux without a separate Android app.
+
+## Highlights
+
+- **Nix-on-Droid-style configuration** — evaluate `nixmux.conf` as a Nix module.
+- **Declarative packages and environment** — `environment.packages`,
+  `environment.etc`, session variables, MOTD, shell settings, and more.
+- **Generations and rollback** — activate new configurations and switch back
+  through previous generations.
+- **Flakes support** — use a conventional `flake.nix` with
+  `nixmux.lib.nixmuxConfiguration`.
+- **Prebuilt bootstrap** — ships an official Nix 2.20.5 store closure, a static
+  patched `termux/proot`, `/bin/sh`, initial `/etc`, and the guest login script.
+- **Private by default** — the guest `/home` lives inside the rootfs. Bind
+  Termux home only when you ask for it with `--shared-home`.
+- **Free CI builds** — GitHub Actions builds the aarch64 bootstrap and publishes
+  release assets on version tags.
 
 ## Requirements
 
 - aarch64 Android device with Termux (not the Play Store build).
 - Termux packages:
+
   ```sh
   pkg install bash coreutils curl tar xz-utils
   ```
+
 - Network access on first setup.
 - Disk space: the Nix store and a first activation need hundreds of MB to a few GB.
 
@@ -53,6 +89,8 @@ nixmux switch
 
 The rootfs lives under `$PREFIX/var/lib/nixmux/rootfs`.
 
+## Quick start
+
 Useful host commands:
 
 ```sh
@@ -75,7 +113,7 @@ Termux home directory bound to guest `/home`. You can also add bind mounts with
 
 Inside the guest, the config file is:
 
-```
+```text
 ~/.config/nixmux/nixmux.conf
 ```
 
@@ -103,6 +141,11 @@ It is a Nix module expression, just like Nix-on-Droid's config:
 ```
 
 Then run `nixmux switch` (from Termux or from inside the guest).
+
+Supported modules include `environment.packages`, `environment.etc`,
+`environment.etcBackupExtension`, `environment.sessionVariables`,
+`environment.motd`, `nix.*`, `time.timeZone`, `networking.*`,
+`home-manager.*` (after adding the home-manager channel), and `user.*`.
 
 ### Flakes
 
@@ -146,24 +189,19 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
 
 - `nixmux` host script extracts a bootstrap archive containing an official
   `nix-2.20.5-aarch64-linux` store closure, a static patched
-  [`termux/proot`](https://github.com/termux/proot), `/bin/sh`, initial `/etc`
+  [`termux/proot`](https://github.com/termux/proot), `/bin/sh`, initial `/etc`,
   and the guest login script.
 - It starts `proot-static` with `-r rootfs`, binds Android runtime paths
   (`/dev`, `/proc`, `/sys`, `/system`, `/vendor`, `/apex`, ...), a writable
-  `/dev/shm`, fake `/proc/stat` and `/proc/uptime` when Android blocks them,
-  and optionally `/storage` and custom binds.
+  `/dev/shm`, fake `/proc/stat` and `/proc/uptime` when Android blocks them, and
+  optionally `/storage` and custom binds.
 - Inside proot, standard `aarch64-linux` binaries from `cache.nixos.org` run
   normally. Nix uses `sandbox = false`, single-user mode, and the device's real
   Termux uid/gid.
 - The guest `nixmux` command evaluates `nixmux.conf` through the Nix module
-  system, builds an activation package, updates `/etc/static`, links
-  `/bin/sh` and `/usr/bin/env`, updates the login script and user profile, and
-  keeps generations under `/nix/var/nix/profiles/nixmux`.
-
-Supported modules include `environment.packages`, `environment.etc`,
-`environment.etcBackupExtension`, `environment.sessionVariables`,
-`environment.motd`, `nix.*`, `time.timeZone`, `networking.*`,
-`home-manager.*` (after adding the home-manager channel) and `user.*`.
+  system, builds an activation package, updates `/etc/static`, links `/bin/sh`
+  and `/usr/bin/env`, updates the login script and user profile, and keeps
+  generations under `/nix/var/nix/profiles/nixmux`.
 
 ## Build from source
 
@@ -175,8 +213,8 @@ nix build .#bootstrap-aarch64 --impure
 ```
 
 This builds `nixmux-bootstrap-aarch64.tar.xz` and cross-compiles the static
-`proot-termux` binary. The workflow `.github/workflows/build.yml` uploads the
-archive as an artifact and attaches it to the release for `v*` tags.
+`proot-termux` binary. The workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)
+uploads the archive as an artifact and attaches it to the release for `v*` tags.
 
 The host CLI itself can be installed from a local checkout:
 
@@ -187,14 +225,23 @@ chmod +x "$PREFIX/bin/nixmux"
 
 ## Limitations and risks
 
-- No real NixOS services/systemd; this is a userland environment only.
+- No real NixOS services or systemd; this is a userland environment only.
 - Only aarch64 is supported.
 - On-device builds can be slow and heavy; rely on binary substitutes where
   possible. Android's phantom process killer or battery optimization may stop
-  large builds — keep the screen awake / disable restrictions if needed.
+  large builds — keep the screen awake or disable restrictions if needed.
 - proot is ptrace-based and device/kernel dependent; keep app-private storage
   for the rootfs and avoid moving it to shared storage.
 - Do not mix Termux bionic binaries into the glibc guest environment.
-- `nixmux` is based on the MIT-licensed architecture and modules of
-  [nix-on-droid](https://github.com/nix-community/nix-on-droid); see `LICENSE`
-  and `AUTHORS`.
+
+## Credits and license
+
+`nixmux` is based on the MIT-licensed architecture and modules of
+[Nix-on-Droid](https://github.com/nix-community/nix-on-droid); see [`LICENSE`](LICENSE)
+and [`AUTHORS`](AUTHORS).
+
+MIT — see [`LICENSE`](LICENSE).
+
+<div align="center">
+  <sub>Built for <a href="https://termux.dev">Termux</a>. Runs aarch64-linux Nix via proot. Maintained by <a href="https://github.com/Anon4You">Anon4You</a>.</sub>
+</div>
