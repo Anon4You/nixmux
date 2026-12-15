@@ -7,7 +7,7 @@
 Declarative, proot-based Nix userland for aarch64 and x86_64 Termux, with
 nixpkgs, `nixmux.conf`, generations, and rollback — right inside Termux.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Anon4You/nixmux/build.yml?branch=main&style=flat-square&label=CI)](https://github.com/Anon4You/nixmux/actions/workflows/build.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Anon4You/nixmux/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Anon4You/nixmux/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Anon4You/nixmux?style=flat-square&label=release)](https://github.com/Anon4You/nixmux/releases)
 [![License](https://img.shields.io/github/license/Anon4You/nixmux?style=flat-square&label=license)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%2FTermux%20aarch64%20%7C%20x86__64-3ddc84?style=flat-square&logo=android&logoColor=white)](#requirements)
