@@ -10,7 +10,9 @@ runCommand "bootstrap" { } ''
   cp --recursive ${nixDirectory}/var $out/nix/var
   chmod --recursive u+w $out/nix
 
-  mkdir --parents $out/nix/var/nix/{profiles,gcroots}/per-user/nixmux
+  mkdir --parents $out/nix/var/nix/{profiles,gcroots}/per-user/${config.user.userName}
+  ln --symbolic /nix/var/nix/profiles/per-user/${config.user.userName}/profile \
+    $out/home/.nix-profile
 
   ln --symbolic ${initialPackageInfo.bash}/bin/sh $out/bin/sh
 

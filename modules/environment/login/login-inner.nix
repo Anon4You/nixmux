@@ -5,14 +5,11 @@
 let
   packageInfo = if initialPackageInfo != null then initialPackageInfo else {
     inherit (pkgs) cacert nix;
-    busybox = pkgs.busybox;
   };
 
-  inherit (packageInfo) cacert nix busybox;
+  inherit (packageInfo) cacert nix;
 
   nixCmd = "${nix}/bin/nix --extra-experimental-features 'flakes nix-command'";
-
-  busyboxCmd = "${busybox}/bin/busybox";
 
   userShell =
     if config.user.shell.type or "not-found" == "derivation" then
@@ -41,9 +38,6 @@ writeText "login-inner" ''
       # To prevent gc warnings of nix, see https://github.com/NixOS/nix/issues/3237
       export GC_NPROCS=1
 
-      ${busyboxCmd} mkdir -p "$HOME"
-      ${busyboxCmd} ln -sfn /nix/var/nix/profiles/per-user/$USER/profile "$HOME/.nix-profile"
-
       echo "Setting default user profile..."
       ${nix}/bin/nix-env --switch-profile /nix/var/nix/profiles/per-user/$USER/profile
 
@@ -68,9 +62,9 @@ writeText "login-inner" ''
       . "${config.user.home}/.nix-profile/etc/profile.d/nixmux-session-init.sh"
 
       echo "Copying default nixmux config..."
-      ${busyboxCmd} mkdir -p $HOME/.config/nixmux
-      ${busyboxCmd} cp $DEFAULT_CONFIG $HOME/.config/nixmux/nixmux.conf
-      ${busyboxCmd} chmod u+w $HOME/.config/nixmux/nixmux.conf
+      mkdir -p $HOME/.config/nixmux
+      cp $DEFAULT_CONFIG $HOME/.config/nixmux/nixmux.conf
+      chmod u+w $HOME/.config/nixmux/nixmux.conf
 
       echo
       echo "Congratulations! Now you have Nix installed with bash, coreutils, cacert and nixmux itself."
