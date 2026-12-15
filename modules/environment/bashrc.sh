@@ -46,13 +46,4 @@ export LESSHISTFILE=-
 export PAGER="${PAGER:-less}"
 export EDITOR="${EDITOR:-vim}"
 
-__nixmux_git_branch() {
-  command -v git >/dev/null 2>&1 || return 0
-  local branch
-  branch=$(git symbolic-ref --short HEAD 2>/dev/null) ||
-    branch=$(git rev-parse --short HEAD 2>/dev/null) ||
-    return 0
-  printf ' (%s)' "$branch"
-}
-
-PS1='\[\e[1;35m\]\u\[\e[0m\]@\[\e[1;32m\]nixmux\[\e[0m\]:\[\e[1;36m\]\w\[\e[0m\]\[\e[0;33m\]$(__nixmux_git_branch)\[\e[0m\]\n\[\e[1;32m\]❯\[\e[0m\] '
+PS1='\[\e[0;2;38;5;226m\]\$ \[\e[0;1;38;5;154m\]\u \[\e[0;2;38;5;157m\]in \[\e[0;1;38;5;208m\]\W \[\e[0;38;5;43m\]> \[\e[0m\]'
