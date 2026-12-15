@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flakes — nixmux</title>
+  <meta name="description" content="Using nixmux switch --flake with a flake-based configuration.">
+  <link rel="icon" href="nixmux.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="nav.js" defer></script>
+</head>
+<body data-page="flakes">
+  <header id="site-header" class="site-header"></header>
+
+  <div class="page">
+    <aside id="site-sidebar" class="sidebar"></aside>
+
+    <main id="content">
+      <section id="flakes">
+        <h1 class="page-title">Flakes</h1>
+        <p>Inside the guest, point nixmux at a flake directory:</p>
+        <pre><code>nixmux switch --flake ~/.config/nixmux</code></pre>
+        <p>From Termux, with the flake in your Termux home:</p>
+        <pre><code>nixmux run --shared-home nixmux switch --flake /home/.config/nixmux</code></pre>
+        <p>A minimal flake:</p>
+        <pre><code>{
+  description = "Minimal nixmux configuration using flakes.";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixmux = {
+      url = "github:Anon4You/nixmux";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, nixmux }: {
+    nixmuxConfigurations.default = nixmux.lib.nixmuxConfiguration {
+      pkgs = import nixpkgs { system = "aarch64-linux"; };
+      modules = [ ./nixmux.conf ];
+    };
+  };
+}</code></pre>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

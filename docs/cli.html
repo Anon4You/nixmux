@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commands and bind mounts — nixmux</title>
+  <meta name="description" content="nixmux commands, shared home, custom binds and environment options.">
+  <link rel="icon" href="nixmux.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="nav.js" defer></script>
+</head>
+<body data-page="cli">
+  <header id="site-header" class="site-header"></header>
+
+  <div class="page">
+    <aside id="site-sidebar" class="sidebar"></aside>
+
+    <main id="content">
+      <section id="cli">
+        <h1 class="page-title">Commands</h1>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Command</th><th>What it does</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>nixmux install</code></td><td>Download and install the bootstrap.</td></tr>
+              <tr><td><code>nixmux login</code></td><td>Enter the guest environment.</td></tr>
+              <tr><td><code>nixmux run CMD</code></td><td>Run one command in the guest.</td></tr>
+              <tr><td><code>nixmux switch</code></td><td>Build and activate the current config.</td></tr>
+              <tr><td><code>nixmux build</code></td><td>Build the activation package only.</td></tr>
+              <tr><td><code>nixmux rollback</code></td><td>Activate the previous generation.</td></tr>
+              <tr><td><code>nixmux generations</code></td><td>List available generations.</td></tr>
+              <tr><td><code>nixmux switch-generation N</code></td><td>Activate generation <code>N</code>.</td></tr>
+              <tr><td><code>nixmux remove</code></td><td>Delete the rootfs and all nixmux data.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <code>switch</code>, <code>build</code>, <code>rollback</code>,
+          <code>generations</code>, and <code>switch-generation</code> also work
+          from inside the guest.
+        </p>
+      </section>
+
+      <section id="bind-mounts">
+        <h2>Home and bind mounts</h2>
+        <p>
+          By default the guest has a private <code>/home</code> inside the rootfs.
+          Termux's home directory is not exposed unless you ask for it.
+        </p>
+        <pre><code>nixmux login --shared-home
+nixmux run --shared-home nixmux switch --flake /home/.config/nixmux</code></pre>
+        <p>Other useful options:</p>
+        <pre><code>nixmux login -b /sdcard/projects:/projects
+nixmux login -e EDITOR=vim
+nixmux login --isolated
+nixmux run -w /tmp uname -a</code></pre>
+        <ul>
+          <li><code>--shared-home</code> binds Termux's home to guest <code>/home</code>.</li>
+          <li><code>-b SRC:DST</code> adds a custom proot bind mount.</li>
+          <li><code>-w DIR</code> sets the initial working directory.</li>
+          <li><code>-e K=V</code> sets an environment variable inside the guest.</li>
+          <li><code>--isolated</code> skips binding <code>/storage</code>.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

@@ -100,7 +100,8 @@ pre {
   text-decoration: none;
 }
 
-.top-nav a:hover {
+.top-nav a:hover,
+.top-nav a.active {
   color: var(--blue);
 }
 
@@ -146,6 +147,25 @@ pre {
   flex-direction: column;
   gap: 0.15rem;
   border-left: 1px solid var(--line);
+}
+
+.sidebar-group {
+  margin: 1.1rem 0 0.4rem;
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sidebar-group:first-of-type {
+  margin-top: 0.25rem;
+}
+
+.sidebar a.active {
+  color: var(--blue);
+  border-left-color: var(--blue);
+  font-weight: 650;
 }
 
 .sidebar a {
@@ -258,6 +278,19 @@ h2 {
   margin: 0 0 1rem;
   font-size: 1.65rem;
   letter-spacing: -0.025em;
+}
+
+.page-title {
+  margin: 0 0 1.2rem;
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.group-title {
+  margin: 2.2rem 0 0.75rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.015em;
 }
 
 h3 {

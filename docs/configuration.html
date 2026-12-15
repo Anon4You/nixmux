@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration — nixmux</title>
+  <meta name="description" content="How nixmux.conf is evaluated, merged and applied.">
+  <link rel="icon" href="nixmux.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="nav.js" defer></script>
+</head>
+<body data-page="configuration">
+  <header id="site-header" class="site-header"></header>
+
+  <div class="page">
+    <aside id="site-sidebar" class="sidebar"></aside>
+
+    <main id="content">
+      <section id="configuration">
+        <h1 class="page-title">Configuration</h1>
+        <p>
+          <code>nixmux.conf</code> is a Nix module expression, evaluated by the Nix
+          module system. A minimal config looks like this:
+        </p>
+        <pre><code>{ config, lib, pkgs, ... }:
+
+{
+  environment.packages = with pkgs; [
+    vim
+    git
+    curl
+    ripgrep
+  ];
+
+  environment.etcBackupExtension = ".bak";
+  system.stateVersion = "24.05";
+
+  # time.timeZone = "Europe/Berlin";
+  # environment.sessionVariables.EDITOR = "vim";
+  # nix.extraOptions = ''
+  #   experimental-features = nix-command flakes
+  # '';
+}</code></pre>
+        <p>Apply changes with:</p>
+        <pre><code>nixmux switch</code></pre>
+        <p>
+          If an activation fails, fix the config and run <code>nixmux switch</code>
+          again. To go back, run <code>nixmux rollback</code>.
+        </p>
+      </section>
+
+      <section id="usage">
+        <h2>Using the configuration</h2>
+        <p>
+          <code>nixmux.conf</code> is a Nix module: a function that receives
+          <code>config</code>, <code>lib</code>, <code>pkgs</code> and the other
+          module arguments, and returns an attribute set of options. This is the
+          same shape as <code>configuration.nix</code> on NixOS, so most NixOS
+          examples transfer with little or no change.
+        </p>
+        <pre><code>{ config, lib, pkgs, ... }:
+
+{
+  environment.packages = with pkgs; [
+    git
+    vim
+    jq
+    ripgrep
+  ];
+
+  environment.sessionVariables = {
+    EDITOR = "vim";
+    PAGER = "less";
+  };
+
+  nix.extraOptions = ''
+    experimental-features = nix-command flakes
+  '';
+
+  time.timeZone = "Europe/Berlin";
+  system.stateVersion = "24.05";
+}</code></pre>
+        <p>
+          Options are merged by the module system. A later definition wins unless
+          one side uses <code>lib.mkDefault</code> (lower priority) or
+          <code>lib.mkForce</code> (higher priority), and
+          <code>imports = [ ./more.nix ];</code> splits a configuration across
+          files. Nothing is applied until you run <code>nixmux switch</code>;
+          <code>nixmux build</code> only evaluates and builds.
+        </p>
+        <p class="note">
+          An unknown option is an evaluation error, not a warning. That is the
+          point: a typo in <code>environment.pacakges</code> fails the switch
+          instead of silently doing nothing.
+        </p>
+        <p>
+          The default shell setup includes a colored, git-aware prompt and common
+          aliases in <code>~/.bashrc</code>. It is installed only when the file is
+          missing; edit it freely.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

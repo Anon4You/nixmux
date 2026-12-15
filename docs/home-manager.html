@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Manager — nixmux</title>
+  <meta name="description" content="Optional Home Manager integration for nixmux.">
+  <link rel="icon" href="nixmux.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="nav.js" defer></script>
+</head>
+<body data-page="home-manager">
+  <header id="site-header" class="site-header"></header>
+
+  <div class="page">
+    <aside id="site-sidebar" class="sidebar"></aside>
+
+    <main id="content">
+      <section id="home-manager">
+        <h1 class="page-title">Home Manager</h1>
+        <p>
+          Home Manager integration is optional. Add the matching channel inside
+          the guest first, then enable it in the configuration:
+        </p>
+        <pre><code>nix-channel --add https://github.com/nix-community/home-manager/archive/release-24.05.tar.gz home-manager
+nix-channel --update home-manager</code></pre>
+        <pre><code>{ config, lib, pkgs, ... }:
+
+{
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    backupFileExtension = "hm-bak";
+
+    config = { ... }: {
+      home.stateVersion = "24.05";
+
+      programs.git = {
+        enable = true;
+        userName = "Your Name";
+        userEmail = "you@example.com";
+      };
+    };
+  };
+}</code></pre>
+        <p>
+          With <code>useUserPackages = true</code>, Home Manager packages are
+          installed into the same profile as <code>environment.packages</code>,
+          so there is one place to look for installed programs.
+        </p>
+        <p class="note">
+          When using flakes instead of channels, pass the Home Manager input to
+          <code>nixmuxConfiguration</code> as shown in the flake section.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

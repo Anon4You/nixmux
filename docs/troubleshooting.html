@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting — nixmux</title>
+  <meta name="description" content="Common nixmux problems and fixes.">
+  <link rel="icon" href="nixmux.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="nav.js" defer></script>
+</head>
+<body data-page="troubleshooting">
+  <header id="site-header" class="site-header"></header>
+
+  <div class="page">
+    <aside id="site-sidebar" class="sidebar"></aside>
+
+    <main id="content">
+      <section id="troubleshooting">
+        <h1 class="page-title">Troubleshooting</h1>
+
+        <h3>First login is slow</h3>
+        <p>
+          Downloading and unpacking nixpkgs is CPU-heavy under proot. It can take
+          several minutes. Subsequent logins are much faster.
+        </p>
+
+        <h3>Builds get killed</h3>
+        <p>
+          Android's phantom process killer or battery optimization can stop large
+          builds. Keep Termux in the foreground, keep the screen awake, or disable
+          battery restrictions for Termux.
+        </p>
+
+        <h3>proot is missing</h3>
+        <pre><code>pkg install proot</code></pre>
+
+        <h3>Termux home looks empty in the guest</h3>
+        <p>
+          That is expected. The guest uses a private <code>/home</code> by default.
+          Use <code>nixmux login --shared-home</code> or bind a directory explicitly.
+        </p>
+
+        <h3>Do not mix bionic binaries into the guest</h3>
+        <p>
+          The guest runs glibc aarch64-linux binaries. Do not copy Termux bionic
+          executables or libraries into the nixmux rootfs.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>
