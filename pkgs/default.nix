@@ -2,7 +2,7 @@
 
 { nixpkgs
 , system  # system to compile for, user-facing name of targetSystem
-, _nativeSystem ? null  # system to cross-compile from, see flake.nix
+, _nativeSystem ? null  # system building the bootstrap, see flake.nix
 , nixmuxChannelURL ? null
 , nixpkgsChannelURL ? null
 }:
@@ -61,8 +61,6 @@ let
   customPkgs = {
     bootstrap = callPackage ./bootstrap.nix { };
     bootstrapTar = callPackage ./bootstrap-tar.nix { };
-    prootTermux = callPackage ./cross-compiling/proot-termux.nix { };
-    tallocStatic = callPackage ./cross-compiling/talloc-static.nix { };
   };
 in
 

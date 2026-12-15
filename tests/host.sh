@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Small regression check for bin/nixmux using a fake proot-static.
+# Small regression check for bin/nixmux using a fake proot.
 
 set -euo pipefail
 
@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'chmod -R u+w "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
-mkdir -p "$tmp/src"/{bin,nix/store,usr/lib/nixmux,usr/lib,dev/shm,home,root,tmp,.l2s,etc}
+mkdir -p "$tmp/src"/{nix/store,usr/lib/nixmux,usr/lib,dev/shm,home,root,tmp,.l2s,etc}
 mkdir -p "$tmp/fakebin"
 cat > "$tmp/fakebin/uname" <<'EOF'
 #!/bin/sh
@@ -21,8 +21,8 @@ printf '%s\n' "$@" > "$FAKE_PROOT_LOG"
 printf 'LD_PRELOAD=%s\n' "${LD_PRELOAD-unset}" >> "$FAKE_PROOT_LOG"
 exit 0
 EOF
-} > "$tmp/src/bin/proot-static"
-chmod +x "$tmp/src/bin/proot-static"
+} > "$tmp/fakebin/proot"
+chmod +x "$tmp/fakebin/proot"
 printf 'btime 0\n' > "$tmp/src/usr/lib/nixmux/fakeProcStat"
 printf '0.0 0.0\n' > "$tmp/src/usr/lib/nixmux/fakeProcUptime"
 
@@ -43,7 +43,7 @@ fi
 test ! -e "$NIXMUX_BASE/rootfs"
 
 bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 "$hash" >/dev/null
-test -x "$NIXMUX_BASE/rootfs/bin/proot-static"
+test -d "$NIXMUX_BASE/rootfs/nix/store"
 
 LD_PRELOAD= bash "$ROOT/bin/nixmux" login --shared-home \
   -b /foo:/bar -e TESTVAR=1 >/dev/null

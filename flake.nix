@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
 
-    # Fixed nixpkgs for the proot cross-build and bootstrap generation.
+    # Fixed nixpkgs for bootstrap generation.
     nixpkgs-for-bootstrap.url = "github:NixOS/nixpkgs/49ee0e94463abada1de470c9c07bfc12b36dcf40";
 
     home-manager = {
@@ -29,7 +29,6 @@
         {
           nixmux = pkgs.callPackage ./nixmux-cli { };
           bootstrap-aarch64 = bootstrap.customPkgs.bootstrapTar;
-          proot-static-aarch64 = bootstrap.customPkgs.prootTermux;
         };
     in
     {

@@ -1,6 +1,6 @@
 # Ported from nix-on-droid (MIT). See LICENSE and README credits.
 
-{ runCommand, nixDirectory, prootTermux, bash, pkgs, config, initialPackageInfo }:
+{ runCommand, nixDirectory, bash, pkgs, config, initialPackageInfo }:
 
 runCommand "bootstrap" { } ''
   mkdir --parents $out/{.l2s,bin,dev/shm,etc,home,root,tmp,usr/{bin,lib/nixmux}}
@@ -13,8 +13,6 @@ runCommand "bootstrap" { } ''
   mkdir --parents $out/nix/var/nix/{profiles,gcroots}/per-user/nixmux
 
   ln --symbolic ${initialPackageInfo.bash}/bin/sh $out/bin/sh
-
-  install -D -m 0755 ${prootTermux}/bin/proot-static $out/bin/proot-static
 
   cp ${config.environment.files.loginInner} $out/usr/lib/login-inner
 

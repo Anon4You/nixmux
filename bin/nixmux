@@ -35,6 +35,8 @@ Usage: nixmux COMMAND [OPTIONS]
 
 Manage a Nix-on-Droid-style Nix environment inside Termux using proot.
 
+Requires Termux proot: pkg install proot
+
 Commands:
   install            Download and install the aarch64 bootstrap
   login              Enter the nixmux environment (first run sets up Nix)
@@ -90,8 +92,8 @@ sha256_of() {
 
 need_root() {
   [ -d "$NIXMUX_ROOT" ] || die "not installed; run 'nixmux install'"
-  [ -x "$NIXMUX_ROOT/bin/proot-static" ] ||
-    die "missing $NIXMUX_ROOT/bin/proot-static; run 'nixmux install --reinstall'"
+  PROOT_BIN="$(command -v proot)" ||
+    die "proot is required in Termux (pkg install proot)"
 }
 
 cmd_install() {
@@ -184,8 +186,6 @@ cmd_install() {
   tar --no-same-owner -xJf "$archive" -C "$stage" ||
     die "failed to extract bootstrap archive"
   chmod -R u+w -- "$stage" 2>/dev/null || true
-  [ -x "$stage/bin/proot-static" ] ||
-    die "invalid bootstrap: bin/proot-static is missing"
   [ -d "$stage/nix/store" ] ||
     die "invalid bootstrap: nix/store is missing"
 
@@ -364,7 +364,7 @@ enter_guest() {
     esac
   done
 
-  exec "$NIXMUX_ROOT/bin/proot-static" "${args[@]}" \
+  exec "$PROOT_BIN" "${args[@]}" \
     /bin/sh /usr/lib/login-inner "${run[@]}"
 }
 

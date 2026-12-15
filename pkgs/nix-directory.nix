@@ -3,8 +3,6 @@
 { config
 , lib
 , stdenvNoCC
-, closureInfo
-, prootTermux
 , proot
 , pkgsStatic
 , system
@@ -20,12 +18,6 @@ let
     "-r ${buildRootDirectory}"
     "-w /"
   ];
-
-  prootTermuxClosure = closureInfo {
-    rootPaths = [
-      prootTermux
-    ];
-  };
 in
 
 stdenvNoCC.mkDerivation {
@@ -58,13 +50,8 @@ stdenvNoCC.mkDerivation {
     PKG_BUSYBOX=$(find ${buildRootDirectory}/nix/store -path '*/bin/busybox' | sed 's,^${buildRootDirectory},,')
     PKG_BUSYBOX=''${PKG_BUSYBOX%/bin/busybox}
 
-    for i in $(< ${prootTermuxClosure}/store-paths); do
-      cp --archive "$i" "${buildRootDirectory}$i"
-    done
-
     USER=${config.user.userName} ${prootCommand} "/static-nix/bin/nix-store" --init
     USER=${config.user.userName} ${prootCommand} "/static-nix/bin/nix-store" --load-db < .reginfo
-    USER=${config.user.userName} ${prootCommand} "/static-nix/bin/nix-store" --load-db < ${prootTermuxClosure}/registration
 
     cat > package-info.nix <<EOF
     {

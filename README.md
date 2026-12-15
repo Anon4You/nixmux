@@ -35,8 +35,10 @@ binaries from `cache.nixos.org` work inside Termux without a separate Android ap
   through previous generations.
 - **Flakes support** — use a conventional `flake.nix` with
   `nixmux.lib.nixmuxConfiguration`.
-- **Prebuilt bootstrap** — ships an official Nix 2.20.5 store closure, a static
-  patched `termux/proot`, `/bin/sh`, initial `/etc`, and the guest login script.
+- **Prebuilt bootstrap** — ships an official Nix 2.20.5 store closure, `/bin/sh`,
+  initial `/etc`, and the guest login script.
+- **Termux-native runtime** — uses Termux's `proot` package instead of building
+  or bundling another proot binary.
 - **Private by default** — the guest `/home` lives inside the rootfs. Bind
   Termux home only when you ask for it with `--shared-home`.
 - **Free CI builds** — GitHub Actions builds the aarch64 bootstrap and publishes
@@ -48,14 +50,13 @@ binaries from `cache.nixos.org` work inside Termux without a separate Android ap
 - Termux packages:
 
   ```sh
-  pkg install bash coreutils curl tar xz-utils
+  pkg install bash coreutils curl tar xz-utils proot
   ```
 
 - Network access on first setup.
 - Disk space: the Nix store and a first activation need hundreds of MB to a few GB.
 
-`proot` is bundled as a static binary in the bootstrap, so `pkg install proot` is
-not required.
+`nixmux` uses Termux's native `proot` package for running the rootfs.
 
 ## Install
 
@@ -188,10 +189,9 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
 ## How it works
 
 - `nixmux` host script extracts a bootstrap archive containing an official
-  `nix-2.20.5-aarch64-linux` store closure, a static patched
-  [`termux/proot`](https://github.com/termux/proot), `/bin/sh`, initial `/etc`,
-  and the guest login script.
-- It starts `proot-static` with `-r rootfs`, binds Android runtime paths
+  `nix-2.20.5-aarch64-linux` store closure, `/bin/sh`, initial `/etc`, and the
+  guest login script.
+- It starts Termux's `proot` with `-r rootfs`, binds Android runtime paths
   (`/dev`, `/proc`, `/sys`, `/system`, `/vendor`, `/apex`, ...), a writable
   `/dev/shm`, fake `/proc/stat` and `/proc/uptime` when Android blocks them, and
   optionally `/storage` and custom binds.
@@ -212,8 +212,8 @@ as a GitHub release asset when a tag such as `v0.1.0` is pushed:
 nix build .#bootstrap-aarch64 --impure
 ```
 
-This builds `nixmux-bootstrap-aarch64.tar.xz` and cross-compiles the static
-`proot-termux` binary. The workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)
+This builds `nixmux-bootstrap-aarch64.tar.xz`. The workflow
+[`.github/workflows/build.yml`](.github/workflows/build.yml)
 uploads the archive as an artifact and attaches it to the release for `v*` tags.
 
 The host CLI itself can be installed from a local checkout:
