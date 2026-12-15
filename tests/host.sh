@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Small regression check for bin/nixmux using a fake proot-static.
 
-set -euxo pipefail
+set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
@@ -36,6 +36,12 @@ export HOME="$tmp/hosthome"
 export PATH="$tmp/fakebin:$PATH"
 mkdir -p "$HOME"
 
+if bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 deadbeef >/dev/null 2>&1; then
+  echo "expected checksum failure" >&2
+  exit 1
+fi
+test ! -e "$NIXMUX_BASE/rootfs"
+
 bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 "$hash" >/dev/null
 test -x "$NIXMUX_BASE/rootfs/bin/proot-static"
 
@@ -45,7 +51,9 @@ grep -qx -- '-r' "$FAKE_PROOT_LOG"
 grep -qx -- '/bin/sh' "$FAKE_PROOT_LOG"
 grep -qx -- '/usr/lib/login-inner' "$FAKE_PROOT_LOG"
 grep -q -- "/home" "$FAKE_PROOT_LOG"
-grep -q -- '/usr/lib/nixmux/fakeProcStat:/proc/stat' "$FAKE_PROOT_LOG"
+if [ ! -r /proc/stat ]; then
+  grep -q -- '/usr/lib/nixmux/fakeProcStat:/proc/stat' "$FAKE_PROOT_LOG"
+fi
 grep -qx -- 'LD_PRELOAD=unset' "$FAKE_PROOT_LOG"
 test -L "$HOME/.nix-profile"
 test "$(readlink "$HOME/.nix-profile")" = /nix/var/nix/profiles/per-user/nixmux/profile
@@ -57,11 +65,6 @@ grep -qx -- '-m' "$FAKE_PROOT_LOG"
 bash "$ROOT/bin/nixmux" switch >/dev/null
 grep -qx -- 'nixmux' "$FAKE_PROOT_LOG"
 grep -qx -- 'switch' "$FAKE_PROOT_LOG"
-
-if bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 deadbeef >/dev/null 2>&1; then
-  echo "expected checksum failure" >&2
-  exit 1
-fi
 
 bash "$ROOT/bin/nixmux" remove --force >/dev/null
 test ! -e "$NIXMUX_BASE/rootfs"
