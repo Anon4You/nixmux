@@ -1,0 +1,62 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Small regression check for bin/nixmux using a fake proot-static.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'chmod -R u+w "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+
+mkdir -p "$tmp/src"/{bin,nix/store,usr/lib/nixmux,usr/lib,dev/shm,home,root,tmp,.l2s,etc}
+{
+  printf '#!%s\n' "$BASH"
+  cat <<'EOF'
+printf '%s\n' "$@" > "$FAKE_PROOT_LOG"
+printf 'LD_PRELOAD=%s\n' "${LD_PRELOAD-unset}" >> "$FAKE_PROOT_LOG"
+exit 0
+EOF
+} > "$tmp/src/bin/proot-static"
+chmod +x "$tmp/src/bin/proot-static"
+printf 'btime 0\n' > "$tmp/src/usr/lib/nixmux/fakeProcStat"
+printf '0.0 0.0\n' > "$tmp/src/usr/lib/nixmux/fakeProcUptime"
+
+archive="$tmp/bootstrap.tar.xz"
+tar -C "$tmp/src" -cJf "$archive" .
+hash="$(sha256sum "$archive" | awk '{print $1}')"
+
+export NIXMUX_BASE="$tmp/base"
+export FAKE_PROOT_LOG="$tmp/proot.log"
+export HOME="$tmp/hosthome"
+mkdir -p "$HOME"
+
+bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 "$hash" >/dev/null
+test -x "$NIXMUX_BASE/rootfs/bin/proot-static"
+
+LD_PRELOAD= bash "$ROOT/bin/nixmux" login --shared-home \
+  -b /foo:/bar -e TESTVAR=1 >/dev/null
+grep -qx -- '-r' "$FAKE_PROOT_LOG"
+grep -qx -- '/bin/sh' "$FAKE_PROOT_LOG"
+grep -qx -- '/usr/lib/login-inner' "$FAKE_PROOT_LOG"
+grep -q -- "/home" "$FAKE_PROOT_LOG"
+grep -q -- '/usr/lib/nixmux/fakeProcStat:/proc/stat' "$FAKE_PROOT_LOG"
+grep -qx -- 'LD_PRELOAD=unset' "$FAKE_PROOT_LOG"
+test -L "$HOME/.nix-profile"
+test "$(readlink "$HOME/.nix-profile")" = /nix/var/nix/profiles/per-user/nixmux/profile
+
+bash "$ROOT/bin/nixmux" run uname -m >/dev/null
+grep -qx -- 'uname' "$FAKE_PROOT_LOG"
+grep -qx -- '-m' "$FAKE_PROOT_LOG"
+
+bash "$ROOT/bin/nixmux" switch >/dev/null
+grep -qx -- 'nixmux' "$FAKE_PROOT_LOG"
+grep -qx -- 'switch' "$FAKE_PROOT_LOG"
+
+if bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 deadbeef >/dev/null 2>&1; then
+  echo "expected checksum failure" >&2
+  exit 1
+fi
+
+bash "$ROOT/bin/nixmux" remove --force >/dev/null
+test ! -e "$NIXMUX_BASE/rootfs"
+
+echo "host-cli tests passed"

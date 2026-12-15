@@ -1,0 +1,416 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# nixmux host CLI for Termux. Runs an aarch64 Nix rootfs under proot.
+
+set -euo pipefail
+
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+NIXMUX_BASE="${NIXMUX_BASE:-$PREFIX/var/lib/nixmux}"
+NIXMUX_ROOT="$NIXMUX_BASE/rootfs"
+RELEASE_ASSET="nixmux-bootstrap-aarch64.tar.xz"
+DEFAULT_BOOTSTRAP_URL="https://github.com/Anon4You/nixmux/releases/latest/download/$RELEASE_ASSET"
+WORK_DIR=""
+
+die() {
+  echo "nixmux: $*" >&2
+  exit 1
+}
+
+remove_tree() {
+  [ -e "$1" ] || return 0
+  chmod -R u+w -- "$1" 2>/dev/null || true
+  rm -rf -- "$1"
+}
+
+cleanup_work() {
+  if [ -n "$WORK_DIR" ]; then
+    remove_tree "$WORK_DIR"
+    WORK_DIR=""
+  fi
+}
+trap cleanup_work EXIT
+
+usage() {
+  cat <<'EOF'
+Usage: nixmux COMMAND [OPTIONS]
+
+Manage a Nix-on-Droid-style Nix environment inside Termux using proot.
+
+Commands:
+  install            Download and install the aarch64 bootstrap
+  login              Enter the nixmux environment (first run sets up Nix)
+  run CMD [ARGS...]  Run one command in the nixmux environment
+  switch             Build and activate the current nixmux.conf
+  build              Build the activation package
+  rollback           Roll back to the previous generation
+  generations        List generations
+  switch-generation NUM
+                     Activate an existing generation
+  remove             Remove the nixmux rootfs
+  help               Show this help
+
+Install options:
+  -r, --reinstall    Replace an existing installation
+  --bootstrap URL    Use a custom https:// URL or local .tar.xz file
+  --sha256 HASH      Verify the bootstrap archive against HASH
+
+Login/run options:
+  --shared-home      Bind the Termux home directory to /home
+  --isolated         Do not bind /storage
+  -b, --bind SRC:DST Add a custom proot bind mount
+  -w, --work-dir DIR Initial working directory inside the rootfs
+  -e, --env K=V      Set an environment variable inside the rootfs
+
+Environment:
+  NIXMUX_BASE                 Install directory (default: $PREFIX/var/lib/nixmux)
+  NIXMUX_BOOTSTRAP_URL        Override the bootstrap download URL
+  NIXMUX_SHARED_HOME=1        Same as --shared-home for forwarded commands
+EOF
+}
+
+download() {
+  local url="$1" out="$2"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --retry 3 --connect-timeout 20 -o "$out" "$url"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -O "$out" "$url"
+  else
+    die "curl or wget is required (pkg install curl)"
+  fi
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    return 1
+  fi
+}
+
+need_root() {
+  [ -d "$NIXMUX_ROOT" ] || die "not installed; run 'nixmux install'"
+  [ -x "$NIXMUX_ROOT/bin/proot-static" ] ||
+    die "missing $NIXMUX_ROOT/bin/proot-static; run 'nixmux install --reinstall'"
+}
+
+cmd_install() {
+  local bootstrap="" sha256="" reinstall=0
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -r|--reinstall)
+        reinstall=1
+        shift
+        ;;
+      --bootstrap)
+        [ $# -ge 2 ] && [ -n "$2" ] || die "--bootstrap needs a URL or file"
+        bootstrap="$2"
+        shift 2
+        ;;
+      --bootstrap=*)
+        bootstrap="${1#*=}"
+        [ -n "$bootstrap" ] || die "--bootstrap needs a URL or file"
+        shift
+        ;;
+      --sha256)
+        [ $# -ge 2 ] && [ -n "$2" ] || die "--sha256 needs a value"
+        sha256="$2"
+        shift 2
+        ;;
+      --sha256=*)
+        sha256="${1#*=}"
+        [ -n "$sha256" ] || die "--sha256 needs a value"
+        shift
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        die "install: unknown option '$1'"
+        ;;
+    esac
+  done
+
+  [ "$(uname -m)" = "aarch64" ] ||
+    die "nixmux supports aarch64 only (detected $(uname -m))"
+
+  if [ -d "$NIXMUX_ROOT" ] && [ "$reinstall" -ne 1 ]; then
+    die "already installed at $NIXMUX_ROOT (use --reinstall)"
+  fi
+
+  command -v tar >/dev/null 2>&1 || die "tar is required (pkg install tar)"
+  command -v xz >/dev/null 2>&1 || die "xz is required (pkg install xz-utils)"
+
+  mkdir -p "$NIXMUX_BASE" || die "cannot create $NIXMUX_BASE"
+  local work stage archive url
+  work="$(mktemp -d "$NIXMUX_BASE/.install.XXXXXX")" ||
+    die "cannot create temporary directory in $NIXMUX_BASE"
+  WORK_DIR="$work"
+  archive="$work/$RELEASE_ASSET"
+
+  if [ -n "$bootstrap" ] && [ -f "$bootstrap" ]; then
+    cp -- "$bootstrap" "$archive" || die "cannot read bootstrap file '$bootstrap'"
+  else
+    url="${bootstrap:-${NIXMUX_BOOTSTRAP_URL:-$DEFAULT_BOOTSTRAP_URL}}"
+    case "$url" in
+      https://*) ;;
+      *) die "--bootstrap must be an https:// URL or a local file" ;;
+    esac
+
+    echo "Downloading $url"
+    download "$url" "$archive" || die "failed to download bootstrap"
+
+    # Verify the release checksum when we are using the default release URL.
+    if [ -z "$sha256" ] && [ -z "$bootstrap" ] && [ -z "${NIXMUX_BOOTSTRAP_URL:-}" ]; then
+      if download "$url.sha256" "$archive.sha256" 2>/dev/null; then
+        sha256="$(awk '{print $1; exit}' "$archive.sha256")"
+      else
+        echo "nixmux: warning: checksum file not available; skipping verification" >&2
+      fi
+    fi
+  fi
+
+  if [ -n "$sha256" ]; then
+    local actual
+    actual="$(sha256_of "$archive")" || die "sha256sum is required for checksum verification"
+    [ "${actual,,}" = "${sha256,,}" ] || die "bootstrap checksum mismatch"
+  fi
+
+  stage="$work/rootfs"
+  mkdir -p "$stage"
+  echo "Extracting bootstrap..."
+  tar --no-same-owner -xJf "$archive" -C "$stage" ||
+    die "failed to extract bootstrap archive"
+  chmod -R u+w -- "$stage" 2>/dev/null || true
+  [ -x "$stage/bin/proot-static" ] ||
+    die "invalid bootstrap: bin/proot-static is missing"
+  [ -d "$stage/nix/store" ] ||
+    die "invalid bootstrap: nix/store is missing"
+
+  mkdir -p "$stage/home" "$stage/root" "$stage/tmp" "$stage/dev/shm" \
+    "$stage/.l2s" "$stage/nix/var/nix/profiles/per-user/nixmux"
+
+  if [ -d "$NIXMUX_ROOT" ]; then
+    remove_tree "$NIXMUX_ROOT" || die "cannot remove old rootfs"
+  fi
+  mv -- "$stage" "$NIXMUX_ROOT" || die "cannot install rootfs"
+
+  cleanup_work
+  echo "Installed nixmux in $NIXMUX_ROOT"
+  echo "Run 'nixmux login' to finish the first-time Nix setup."
+}
+
+cmd_remove() {
+  local force=0
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -f|--force)
+        force=1
+        shift
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        die "remove: unknown option '$1'"
+        ;;
+    esac
+  done
+
+  [ -d "$NIXMUX_ROOT" ] || die "not installed"
+  case "$NIXMUX_ROOT" in
+    "$NIXMUX_BASE"/rootfs) ;;
+    *) die "refusing to remove unexpected path '$NIXMUX_ROOT'" ;;
+  esac
+
+  if [ "$force" -ne 1 ]; then
+    [ -t 0 ] || die "refusing to remove without --force in non-interactive mode"
+    local answer
+    read -r -p "Remove $NIXMUX_ROOT and all nixmux data? [y/N] " answer
+    case "$answer" in
+      y|Y|yes|YES) ;;
+      *)
+        echo "Cancelled."
+        return 0
+        ;;
+    esac
+  fi
+
+  remove_tree "$NIXMUX_ROOT"
+  echo "Removed $NIXMUX_ROOT"
+}
+
+enter_guest() {
+  local isolate=0 shared_home=0 workdir="/home"
+  local -a binds=() envs=() run=()
+
+  if [ "${NIXMUX_SHARED_HOME:-0}" = "1" ]; then
+    shared_home=1
+  fi
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --shared-home)
+        shared_home=1
+        shift
+        ;;
+      --isolated)
+        isolate=1
+        shift
+        ;;
+      -b|--bind)
+        [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs SRC:DST"
+        binds+=("$2")
+        shift 2
+        ;;
+      --bind=*)
+        [ -n "${1#*=}" ] || die "--bind needs SRC:DST"
+        binds+=("${1#*=}")
+        shift
+        ;;
+      -w|--work-dir)
+        [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a directory"
+        workdir="$2"
+        shift 2
+        ;;
+      --work-dir=*)
+        workdir="${1#*=}"
+        [ -n "$workdir" ] || die "--work-dir needs a directory"
+        shift
+        ;;
+      -e|--env)
+        [ $# -ge 2 ] || die "$1 needs VAR=VALUE"
+        envs+=("$2")
+        shift 2
+        ;;
+      --)
+        shift
+        run=("$@")
+        break
+        ;;
+      -*)
+        die "unknown option '$1' (run 'nixmux help')"
+        ;;
+      *)
+        run=("$@")
+        break
+        ;;
+    esac
+  done
+
+  case "$workdir" in
+    /*) ;;
+    *) die "--work-dir must be an absolute path inside the rootfs" ;;
+  esac
+
+  need_root
+  unset LD_PRELOAD LD_LIBRARY_PATH NIX_REMOTE PREFIX
+
+  local -a args=(-r "$NIXMUX_ROOT" --link2symlink --sysvipc --kill-on-exit
+    --cwd="$workdir")
+
+  if [ "$isolate" -eq 0 ] && [ -d /storage ]; then
+    args+=(-b /storage:/storage)
+  fi
+  [ -d /system ] && args+=(-b /system:/system)
+  [ -d /vendor ] && args+=(-b /vendor:/vendor)
+  [ -d /apex ] && args+=(-b /apex:/apex)
+  [ -e /linkerconfig/ld.config.txt ] &&
+    args+=(-b /linkerconfig/ld.config.txt:/linkerconfig/ld.config.txt)
+  [ -e /property_contexts ] &&
+    args+=(-b /property_contexts:/property_contexts)
+  [ -d /dev ] && args+=(-b /dev:/dev)
+  [ -d /proc ] && args+=(-b /proc:/proc)
+  [ -d /sys ] && args+=(-b /sys:/sys)
+
+  # Android has no /dev/shm, and /proc/stat and /proc/uptime are unreadable.
+  args+=(-b "$NIXMUX_ROOT/dev/shm:/dev/shm")
+  if [ ! -r /proc/stat ] && [ -e "$NIXMUX_ROOT/usr/lib/nixmux/fakeProcStat" ]; then
+    args+=(-b "$NIXMUX_ROOT/usr/lib/nixmux/fakeProcStat:/proc/stat")
+  fi
+  if [ ! -r /proc/uptime ] && [ -e "$NIXMUX_ROOT/usr/lib/nixmux/fakeProcUptime" ]; then
+    args+=(-b "$NIXMUX_ROOT/usr/lib/nixmux/fakeProcUptime:/proc/uptime")
+  fi
+
+  if [ "$shared_home" -eq 1 ]; then
+    local host_home="${HOME:-$PREFIX/../home}"
+    if [ ! -e "$host_home/.nix-profile" ] && [ ! -L "$host_home/.nix-profile" ]; then
+      ln -s /nix/var/nix/profiles/per-user/nixmux/profile \
+        "$host_home/.nix-profile" 2>/dev/null ||
+        echo "nixmux: warning: could not create $host_home/.nix-profile" >&2
+    fi
+    args+=(-b "$host_home:/home")
+  fi
+  local b e
+  for b in "${binds[@]}"; do
+    args+=(-b "$b")
+  done
+
+  export HOME=/home
+  export USER=nixmux
+  export LOGNAME=nixmux
+  export TMPDIR=/tmp
+  export PATH=/usr/bin:/bin
+  export PROOT_TMP_DIR="$NIXMUX_ROOT/tmp"
+  export PROOT_L2S_DIR="$NIXMUX_ROOT/.l2s"
+  for e in "${envs[@]}"; do
+    case "$e" in
+      *=*) export "$e" ;;
+      *) die "--env expects VAR=VALUE, got '$e'" ;;
+    esac
+  done
+
+  exec "$NIXMUX_ROOT/bin/proot-static" "${args[@]}" \
+    /bin/sh /usr/lib/login-inner "${run[@]}"
+}
+
+cmd_run() {
+  [ $# -gt 0 ] || die "run needs a command (for example: nixmux run uname -m)"
+  enter_guest "$@"
+}
+
+cmd_login() {
+  enter_guest "$@"
+}
+
+cmd_forward() {
+  local command="$1"
+  shift
+  [ -d "$NIXMUX_ROOT" ] || die "not installed; run 'nixmux install'"
+  enter_guest nixmux "$command" "$@"
+}
+
+if [ $# -eq 0 ]; then
+  usage >&2
+  exit 1
+fi
+command="$1"
+shift
+
+case "$command" in
+  -h|--help|help)
+    usage
+    ;;
+  install)
+    cmd_install "$@"
+    ;;
+  remove|uninstall)
+    cmd_remove "$@"
+    ;;
+  login|enter|shell)
+    cmd_login "$@"
+    ;;
+  run)
+    cmd_run "$@"
+    ;;
+  switch|build|rollback|generations|switch-generation)
+    cmd_forward "$command" "$@"
+    ;;
+  *)
+    die "unknown command '$command' (run 'nixmux help')"
+    ;;
+esac
