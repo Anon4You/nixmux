@@ -13,6 +13,8 @@ runCommand "bootstrap" { } ''
   mkdir --parents $out/nix/var/nix/{profiles,gcroots}/per-user/${config.user.userName}
   ln --symbolic /nix/var/nix/profiles/per-user/${config.user.userName}/profile \
     $out/home/.nix-profile
+  install -m 0644 ${../modules/environment/bashrc.sh} $out/home/.bashrc
+  install -m 0644 ${../modules/environment/bash_profile.sh} $out/home/.bash_profile
 
   ln --symbolic ${initialPackageInfo.bash}/bin/sh $out/bin/sh
 
