@@ -67,7 +67,7 @@ writeText "login-inner" ''
       chmod u+w $HOME/.config/nixmux/nixmux.conf
 
       echo
-      echo "Congratulations! Now you have Nix installed with bash, coreutils, cacert and nixmux itself."
+      echo "Congratulations! Now you have Nix installed with bash, coreutils, ncurses, cacert and nixmux itself."
       echo "  nixmux help"
       echo "or edit the config file"
       echo "  ~/.config/nixmux/nixmux.conf"

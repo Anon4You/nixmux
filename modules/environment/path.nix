@@ -70,6 +70,7 @@ in
         pkgs.cacert
         pkgs.coreutils
         pkgs.less # since nix tools really want a pager available, #27
+        pkgs.ncurses # clear, tput, ...
         config.nix.package
       ];
 
