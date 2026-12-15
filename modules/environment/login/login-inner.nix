@@ -32,6 +32,12 @@ writeText "login-inner" ''
 
   ${lib.optionalString config.build.initialBuild ''
     if [ -e /etc/UNINTIALISED ]; then
+      echo
+      echo "First-time setup can take several minutes."
+      echo "It may look stuck, but it is still working."
+      echo "Please be patient and do not close Termux."
+      echo
+
       export HOME="${config.user.home}"
       export USER="${config.user.userName}"
 
