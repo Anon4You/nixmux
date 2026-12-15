@@ -11,7 +11,7 @@ mkdir -p "$tmp/src"/{nix/store,usr/lib/nixmux,usr/lib,dev/shm,home,root,tmp,.l2s
 mkdir -p "$tmp/fakebin"
 cat > "$tmp/fakebin/uname" <<'EOF'
 #!/bin/sh
-echo aarch64
+echo "${FAKE_UNAME_M:-aarch64}"
 EOF
 chmod +x "$tmp/fakebin/uname"
 {
@@ -68,5 +68,16 @@ grep -qx -- 'switch' "$FAKE_PROOT_LOG"
 
 bash "$ROOT/bin/nixmux" remove --force >/dev/null
 test ! -e "$NIXMUX_BASE/rootfs"
+
+export NIXMUX_BASE="$tmp/base-x86_64"
+FAKE_UNAME_M=x86_64 bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 "$hash" >/dev/null
+test -d "$NIXMUX_BASE/rootfs/nix/store"
+
+export NIXMUX_BASE="$tmp/base-armv7"
+if FAKE_UNAME_M=armv7l bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 "$hash" >/dev/null 2>&1; then
+  echo "expected unsupported architecture failure" >&2
+  exit 1
+fi
+test ! -e "$NIXMUX_BASE"
 
 echo "host-cli tests passed"

@@ -57,7 +57,8 @@ in
         '';
         type = types.nullOr types.lines;
         description = ''
-          Text to show on every new shell created by Nixmux.
+          Text to show when entering the environment with
+          <command>nixmux login</command>.
         '';
       };
 

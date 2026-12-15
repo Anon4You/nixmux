@@ -1,5 +1,5 @@
 {
-  description = "Nix-on-Droid-style Nix environment for Android/Termux (aarch64)";
+  description = "Nix-on-Droid-style Nix environment for Android/Termux";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
@@ -20,15 +20,16 @@
       packagesFor = system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          bootstrap = import ./pkgs {
+          bootstrapFor = targetSystem: import ./pkgs {
             _nativeSystem = system;
-            system = "aarch64-linux";
+            system = targetSystem;
             nixpkgs = nixpkgs-for-bootstrap;
           };
         in
         {
           nixmux = pkgs.callPackage ./nixmux-cli { };
-          bootstrap-aarch64 = bootstrap.customPkgs.bootstrapTar;
+          bootstrap-aarch64 = (bootstrapFor "aarch64-linux").customPkgs.bootstrapTar;
+          bootstrap-x86_64 = (bootstrapFor "x86_64-linux").customPkgs.bootstrapTar;
         };
     in
     {
@@ -40,8 +41,8 @@
         , extraSpecialArgs ? { }
         , home-manager-path ? home-manager.outPath
         }:
-        if pkgs.stdenv.hostPlatform.system != "aarch64-linux" then
-          throw "${pkgs.stdenv.hostPlatform.system} is not supported; aarch64-linux is the only supported target"
+        if !(builtins.elem pkgs.stdenv.hostPlatform.system [ "aarch64-linux" "x86_64-linux" ]) then
+          throw "${pkgs.stdenv.hostPlatform.system} is not supported; use aarch64-linux or x86_64-linux"
         else
           import ./modules {
             targetSystem = pkgs.stdenv.hostPlatform.system;

@@ -1,12 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# nixmux host CLI for Termux. Runs an aarch64 Nix rootfs under proot.
+# nixmux host CLI for Termux. Runs an aarch64 or x86_64 Nix rootfs under proot.
 
 set -euo pipefail
 
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 NIXMUX_BASE="${NIXMUX_BASE:-$PREFIX/var/lib/nixmux}"
 NIXMUX_ROOT="$NIXMUX_BASE/rootfs"
-RELEASE_ASSET="nixmux-bootstrap-aarch64.tar.xz"
+
+case "$(uname -m)" in
+  aarch64|arm64) NIXMUX_ARCH="aarch64" ;;
+  x86_64|amd64) NIXMUX_ARCH="x86_64" ;;
+  *) NIXMUX_ARCH="" ;;
+esac
+
+RELEASE_ASSET="nixmux-bootstrap-${NIXMUX_ARCH:-unknown}.tar.xz"
 DEFAULT_BOOTSTRAP_URL="https://github.com/Anon4You/nixmux/releases/latest/download/$RELEASE_ASSET"
 WORK_DIR=""
 
@@ -35,10 +42,10 @@ Usage: nixmux COMMAND [OPTIONS]
 
 Manage a Nix-on-Droid-style Nix environment inside Termux using proot.
 
-Requires Termux proot: pkg install proot
+Requires Termux proot: pkg install proot. Supports aarch64 and x86_64.
 
 Commands:
-  install            Download and install the aarch64 bootstrap
+  install            Download and install the bootstrap for this device
   login              Enter the nixmux environment (first run sets up Nix)
   run CMD [ARGS...]  Run one command in the nixmux environment
   switch             Build and activate the current nixmux.conf
@@ -135,8 +142,8 @@ cmd_install() {
     esac
   done
 
-  [ "$(uname -m)" = "aarch64" ] ||
-    die "nixmux supports aarch64 only (detected $(uname -m))"
+  [ -n "$NIXMUX_ARCH" ] ||
+    die "unsupported architecture '$(uname -m)' (supported: aarch64, x86_64)"
 
   if [ -d "$NIXMUX_ROOT" ] && [ "$reinstall" -ne 1 ]; then
     die "already installed at $NIXMUX_ROOT (use --reinstall)"

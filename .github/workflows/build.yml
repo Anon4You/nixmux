@@ -25,31 +25,30 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
-      - name: Build aarch64 bootstrap
+      - name: Build bootstraps
         run: |
-          nix \
-            --log-format bar-with-logs \
-            --option keep-going true \
-            --option sandbox false \
-            --show-trace \
-            build .#bootstrap-aarch64 --impure
-          cp -L result nixmux-bootstrap-aarch64.tar.xz
-          sha256sum nixmux-bootstrap-aarch64.tar.xz \
-            > nixmux-bootstrap-aarch64.tar.xz.sha256
+          for arch in aarch64 x86_64; do
+            nix \
+              --log-format bar-with-logs \
+              --option keep-going true \
+              --option sandbox false \
+              --show-trace \
+              build ".#bootstrap-$arch" --impure
+            cp -L result "nixmux-bootstrap-$arch.tar.xz"
+            sha256sum "nixmux-bootstrap-$arch.tar.xz" \
+              > "nixmux-bootstrap-$arch.tar.xz.sha256"
+            rm -f result
+          done
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nixmux-bootstrap-aarch64
-          path: |
-            nixmux-bootstrap-aarch64.tar.xz
-            nixmux-bootstrap-aarch64.tar.xz.sha256
+          name: nixmux-bootstraps
+          path: nixmux-bootstrap-*.tar.xz*
 
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            nixmux-bootstrap-aarch64.tar.xz
-            nixmux-bootstrap-aarch64.tar.xz.sha256
+          files: nixmux-bootstrap-*.tar.xz*
           generate_release_notes: true

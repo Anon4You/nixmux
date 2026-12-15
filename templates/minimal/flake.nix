@@ -12,7 +12,7 @@
 
   outputs = { self, nixpkgs, nixmux }: {
     nixmuxConfigurations.default = nixmux.lib.nixmuxConfiguration {
-      pkgs = import nixpkgs { system = "aarch64-linux"; };
+      pkgs = import nixpkgs { system = "aarch64-linux"; }; # or "x86_64-linux"
       modules = [ ./nixmux.conf ];
     };
   };

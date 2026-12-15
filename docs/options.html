@@ -69,7 +69,7 @@
           <dd>Back up an existing unmanaged <code>/etc</code> file with this extension instead of failing activation, for example <code>".bak"</code>.</dd>
 
           <dt><code>environment.motd</code><span class="opt-type">null or lines</span><span class="opt-default">welcome text</span></dt>
-          <dd>Message printed for every new shell. Set to <code>null</code> to disable it.</dd>
+          <dd>Message printed when you enter the environment with <code>nixmux login</code>, for example <code>"Welcome Alienkrishn"</code>. Set to <code>null</code> to disable it.</dd>
 
           <dt><code>environment.sessionVariables</code><span class="opt-type">attrset</span><span class="opt-default">{ }</span></dt>
           <dd>Environment variables exported at login, for example <code>{ EDITOR = "vim"; }</code>. Values may reference other variables with POSIX syntax.</dd>

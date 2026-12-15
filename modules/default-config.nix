@@ -6,6 +6,9 @@
     vim # or nano/neovim
   ];
 
+  # Message printed when you enter the environment.
+  # environment.motd = "Welcome to nixmux!";
+
   # Back up conflicting /etc files instead of failing activation.
   environment.etcBackupExtension = ".bak";
 

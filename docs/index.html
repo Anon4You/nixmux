@@ -41,8 +41,9 @@ Hello, world!</code></pre>
       <section id="overview">
         <h2>Overview</h2>
         <p>
-          nixmux runs a normal <strong>aarch64-linux</strong> Nix and glibc userland
-          inside Termux using proot path translation. It is not full NixOS: there is
+          nixmux runs a normal <strong>aarch64-linux</strong> or
+          <strong>x86_64-linux</strong> Nix and glibc userland inside Termux using
+          proot path translation. It is not full NixOS: there is
           no systemd, PID 1, root, kernel control, or namespaces.
         </p>
         <div class="cards">
@@ -64,7 +65,7 @@ Hello, world!</code></pre>
       <section id="requirements">
         <h2>Requirements</h2>
         <ul>
-          <li>aarch64 Android device with <a href="https://termux.dev">Termux</a> (not the Play Store build).</li>
+          <li>aarch64 or x86_64 Android device with <a href="https://termux.dev">Termux</a> (not the Play Store build).</li>
           <li>Network access on first setup.</li>
           <li>Enough free space for the Nix store: hundreds of MB to a few GB.</li>
         </ul>
@@ -82,7 +83,7 @@ Hello, world!</code></pre>
         <pre><code>curl -fsSL https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux \
   -o "$PREFIX/bin/nixmux"
 chmod +x "$PREFIX/bin/nixmux"</code></pre>
-        <p>Download and install the latest aarch64 bootstrap:</p>
+        <p>Download and install the latest bootstrap for your device:</p>
         <pre><code>nixmux install</code></pre>
         <p>Start the environment:</p>
         <pre><code>nixmux login</code></pre>

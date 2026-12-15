@@ -26,7 +26,7 @@ writeText "login-inner" ''
 
   ${lib.optionalString (config.environment.motd != null) ''
     if [ "$#" -eq 0 ]; then
-      echo "${lib.removeSuffix "\n" config.environment.motd}"
+      printf '%s\n' "${lib.removeSuffix "\n" config.environment.motd}"
     fi
   ''}
 
