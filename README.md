@@ -9,7 +9,7 @@ nixpkgs, `nixmux.conf`, generations, and rollback — right inside Termux.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Anon4You/nixmux/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Anon4You/nixmux/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Anon4You/nixmux?style=flat-square&label=release)](https://github.com/Anon4You/nixmux/releases)
-[![License](https://img.shields.io/github/license/Anon4You/nixmux?style=flat-square&label=license)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-67ac09?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%2FTermux%20aarch64%20%7C%20x86__64-3ddc84?style=flat-square&logo=android&logoColor=white)](#requirements)
 [![Nix](https://img.shields.io/badge/Nix-2.20.5-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org)
 [![proot](https://img.shields.io/badge/runtime-proot-8b5cf6?style=flat-square)](#how-it-works)
