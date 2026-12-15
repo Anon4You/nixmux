@@ -8,6 +8,12 @@ tmp="$(mktemp -d)"
 trap 'chmod -R u+w "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/src"/{bin,nix/store,usr/lib/nixmux,usr/lib,dev/shm,home,root,tmp,.l2s,etc}
+mkdir -p "$tmp/fakebin"
+cat > "$tmp/fakebin/uname" <<'EOF'
+#!/bin/sh
+echo aarch64
+EOF
+chmod +x "$tmp/fakebin/uname"
 {
   printf '#!%s\n' "$BASH"
   cat <<'EOF'
@@ -27,6 +33,7 @@ hash="$(sha256sum "$archive" | awk '{print $1}')"
 export NIXMUX_BASE="$tmp/base"
 export FAKE_PROOT_LOG="$tmp/proot.log"
 export HOME="$tmp/hosthome"
+export PATH="$tmp/fakebin:$PATH"
 mkdir -p "$HOME"
 
 bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 "$hash" >/dev/null
