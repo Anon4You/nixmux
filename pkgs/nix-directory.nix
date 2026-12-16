@@ -5,6 +5,7 @@
 , stdenvNoCC
 , proot
 , pkgsStatic
+, runCommandLocal
 , system
 , bashClosure
 }:
@@ -12,9 +13,16 @@
 let
   buildRootDirectory = "root-directory";
 
+  # nixpkgs' static Nix 2.35 only ships bin/nix; expose the legacy nix-store name.
+  staticNix = runCommandLocal "static-nix" { } ''
+    mkdir -p $out/bin
+    install -m755 ${pkgsStatic.nix}/bin/nix $out/bin/nix
+    ln -s nix $out/bin/nix-store
+  '';
+
   prootCommand = lib.concatStringsSep " " [
     "${proot}/bin/proot"
-    "-b ${pkgsStatic.nix}:/static-nix"
+    "-b ${staticNix}:/static-nix"
     "-b /proc:/proc" # needed because tries to access /proc/self/exe
     "-r ${buildRootDirectory}"
     "-w /"
