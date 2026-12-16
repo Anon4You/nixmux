@@ -274,6 +274,8 @@ chmod +x "$PREFIX/bin/nixmux"
 
 ## Credits and license
 
+Created and maintained by [Anon4You](https://github.com/Anon4You).
+
 `nixmux` is inspired by and adapts the MIT-licensed architecture and modules of
 [Nix-on-Droid](https://github.com/nix-community/nix-on-droid). See
 [`LICENSE`](LICENSE) and [`AUTHORS`](AUTHORS) for details.
