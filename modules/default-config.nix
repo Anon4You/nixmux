@@ -18,6 +18,11 @@
 
   system.stateVersion = "26.11";
 
+  # Set up nix for flakes
+  # nix.extraOptions = ''
+  #   experimental-features = nix-command flakes
+  # '';
+
   # Set your time zone
   #time.timeZone = "Europe/Berlin";
 }
