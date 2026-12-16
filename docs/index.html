@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>nixmux documentation</title>
-  <meta name="description" content="Nix-on-Droid-style Nix environment for Termux on Android, powered by proot.">
+  <meta name="description" content="Declarative Nix environment for Termux on Android, powered by proot.">
   <link rel="icon" href="nixmux.png">
   <link rel="stylesheet" href="style.css">
   <script src="nav.js" defer></script>
@@ -21,9 +21,9 @@
           <p class="eyebrow">Termux + Nix + proot</p>
           <h1>Nix on Android,<br>the Termux way.</h1>
           <p class="lead">
-            nixmux brings a Nix-on-Droid-style environment to Termux: nixpkgs,
-            declarative <code>nixmux.conf</code> configuration, generations, and
-            rollback — without a separate Android app.
+            nixmux brings a declarative Nix environment to Termux: nixpkgs,
+            <code>nixmux.conf</code> configuration, generations, and rollback —
+            without a separate Android app.
           </p>
           <div class="hero-actions">
             <a class="button" href="#install">Get started</a>
@@ -45,6 +45,11 @@ Hello, world!</code></pre>
           <strong>x86_64-linux</strong> Nix and glibc userland inside Termux using
           proot path translation. It is not full NixOS: there is
           no systemd, PID 1, root, kernel control, or namespaces.
+        </p>
+        <p>
+          Unlike Nix setups that ship as a separate Android app, nixmux runs
+          inside your existing Termux install. There is no second app to install,
+          no terminal to switch between, and no duplicate Termux runtime.
         </p>
         <div class="cards">
           <div class="card">

@@ -2,9 +2,9 @@
 
 # nixmux
 
-**A Nix-on-Droid-style Nix environment for Termux on Android.**
+**A declarative Nix environment for Termux on Android.**
 
-Declarative, proot-based Nix userland for aarch64 and x86_64 Termux, with
+Reproducible, proot-based Nix userland for aarch64 and x86_64 Termux, with
 nixpkgs, `nixmux.conf`, generations, and rollback — right inside Termux.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Anon4You/nixmux/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Anon4You/nixmux/actions/workflows/ci.yml)
@@ -14,21 +14,26 @@ nixpkgs, `nixmux.conf`, generations, and rollback — right inside Termux.
 [![Nix](https://img.shields.io/badge/Nix-2.35.6-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org)
 [![proot](https://img.shields.io/badge/runtime-proot-8b5cf6?style=flat-square)](#how-it-works)
 
+## Why nixmux?
+
+Other Nix environments for Android ship as a separate app, which means another
+Termux fork, another runtime, and more storage used just to get started. nixmux
+runs directly inside your existing Termux installation instead: no second app,
+no switching terminals, and no duplicate Termux environment.
+
 ## Overview
 
-nixmux brings the Nix + module/activation model of
-[Nix-on-Droid](https://github.com/nix-community/nix-on-droid) to Termux. It
-extracts a prebuilt rootfs, runs the normal `aarch64-linux` or `x86_64-linux`
-Nix/glibc userland under proot, and lets you manage packages and environment
-settings from a single `nixmux.conf`.
+nixmux extracts a prebuilt rootfs, runs the normal `aarch64-linux` or
+`x86_64-linux` Nix/glibc userland under proot, and lets you manage packages and
+environment settings from a single `nixmux.conf`.
 
 It is **not full NixOS**: there is no systemd, PID 1, root, kernel control, or
-namespaces. Like Nix-on-Droid, it uses proot path translation so standard
-binaries from `cache.nixos.org` work inside Termux without a separate Android app.
+namespaces. It uses proot path translation so standard binaries from
+`cache.nixos.org` work inside Termux.
 
 ## Highlights
 
-- **Nix-on-Droid-style configuration** — evaluate `nixmux.conf` as a Nix module.
+- **Declarative configuration** — evaluate `nixmux.conf` as a Nix module.
 - **Declarative packages and environment** — `environment.packages`,
   `environment.etc`, session variables, MOTD, shell settings, and more.
 - **Generations and rollback** — activate new configurations and switch back
@@ -41,8 +46,8 @@ binaries from `cache.nixos.org` work inside Termux without a separate Android ap
   or bundling another proot binary.
 - **Private by default** — the guest `/home` lives inside the rootfs. Bind
   Termux home only when you ask for it with `--shared-home`.
-- **Free CI builds** — GitHub Actions builds the aarch64 and x86_64 bootstraps
-  and publishes release assets on version tags.
+- **CI-built bootstraps** — GitHub Actions builds the aarch64 and x86_64
+  bootstraps and publishes release assets on version tags.
 
 ## Requirements
 
@@ -121,7 +126,7 @@ Inside the guest, the config file is:
 ~/.config/nixmux/nixmux.conf
 ```
 
-It is a Nix module expression, just like Nix-on-Droid's config:
+It is a Nix module expression:
 
 ```nix
 { config, lib, pkgs, ... }:
@@ -247,9 +252,9 @@ chmod +x "$PREFIX/bin/nixmux"
 
 ## Credits and license
 
-`nixmux` is based on the MIT-licensed architecture and modules of
-[Nix-on-Droid](https://github.com/nix-community/nix-on-droid); see [`LICENSE`](LICENSE)
-and [`AUTHORS`](AUTHORS).
+`nixmux` is inspired by and adapts the MIT-licensed architecture and modules of
+[Nix-on-Droid](https://github.com/nix-community/nix-on-droid). See
+[`LICENSE`](LICENSE) and [`AUTHORS`](AUTHORS) for details.
 
 MIT — see [`LICENSE`](LICENSE).
 
