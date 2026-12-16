@@ -104,14 +104,16 @@ chmod +x "$PREFIX/bin/nixmux"</code></pre>
         <p>On the first login, nixmux will:</p>
         <ol>
           <li>Set up the default Nix profile.</li>
-          <li>Download and unpack the nixpkgs and nixmux channels.</li>
+          <li>Use the bundled nixpkgs channel and update the nixmux channel.</li>
           <li>Build the first generation and update <code>/etc</code>.</li>
           <li>Install the guest <code>nixmux</code> command and shell defaults.</li>
           <li>Drop you into bash.</li>
         </ol>
         <p class="note">
-          Unpacking nixpkgs is CPU-heavy under proot and can take several minutes
-          on a phone. This happens once; later logins are fast.
+          nixpkgs is unpacked when the bootstrap archive is installed, so the
+          first login no longer spends time unpacking it under proot. Updating
+          nixpkgs later with <code>nix-channel --update</code> still unpacks it
+          on-device and can be slow.
         </p>
         <p>After the first login, default settings live in:</p>
         <pre><code>~/.config/nixmux/nixmux.conf</code></pre>

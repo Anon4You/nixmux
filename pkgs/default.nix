@@ -12,9 +12,26 @@ let
   pkgs = import nixpkgs { system = nativeSystem; };
   targetPkgs = if nativeSystem == system then pkgs else import nixpkgs { system = system; };
 
+  # Prebuild the nixpkgs channel so first login does not unpack ~56k files
+  # through proot on the device.
+  nixpkgsBundle = pkgs.runCommandLocal "nixpkgs-26.11" { } ''
+    mkdir -p $out
+    ln -s ${pkgs.path} $out/nixpkgs
+  '';
+
+  channelManifest = pkgs.writeText "env-manifest.nix" ''
+    [ { meta = { }; name = "nixpkgs-26.11"; out = { outPath = "${nixpkgsBundle}"; }; outPath = "${nixpkgsBundle}"; outputs = [ "out" ]; system = "builtin"; type = "derivation"; } ]
+  '';
+
+  channelsEnv = pkgs.runCommandLocal "user-environment" { } ''
+    mkdir -p $out
+    ln -s ${nixpkgsBundle}/nixpkgs $out/nixpkgs
+    ln -s ${channelManifest} $out/manifest.nix
+  '';
+
   # Official Nix 2.35 tarballs no longer ship bash; add it from nixpkgs.
   bashClosure = pkgs.closureInfo {
-    rootPaths = [ targetPkgs.bashInteractive ];
+    rootPaths = [ targetPkgs.bashInteractive channelsEnv ];
   };
 
   nixDirectory = callPackage ./nix-directory.nix {
@@ -67,7 +84,7 @@ let
   );
 
   customPkgs = {
-    bootstrap = callPackage ./bootstrap.nix { };
+    bootstrap = callPackage ./bootstrap.nix { inherit channelsEnv; };
     bootstrapTar = callPackage ./bootstrap-tar.nix { };
   };
 in

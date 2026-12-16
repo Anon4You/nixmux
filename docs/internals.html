@@ -19,7 +19,7 @@
       <section id="how-it-works">
         <h1 class="page-title">How it works</h1>
         <ul>
-          <li>The host CLI extracts a bootstrap archive containing an official Nix 2.35.6 store closure for the device architecture, <code>/bin/sh</code>, initial <code>/etc</code>, and the guest login script.</li>
+          <li>The host CLI extracts a bootstrap archive containing an official Nix 2.35.6 store closure for the device architecture, a pre-unpacked nixpkgs channel, <code>/bin/sh</code>, initial <code>/etc</code>, and the guest login script.</li>
           <li>It starts Termux's <code>proot</code> with <code>-r rootfs</code> and binds Android runtime paths, <code>/storage</code>, <code>/sdcard</code>, a writable <code>/dev/shm</code>, and fake <code>/proc/stat</code> and <code>/proc/uptime</code> when Android blocks them. Shared tmp, X11 sockets and custom binds are opt-in.</li>
           <li>Inside proot, standard aarch64-linux or x86_64-linux binaries from <code>cache.nixos.org</code> run normally. Nix uses <code>sandbox = false</code>, single-user mode, and the device's real Termux uid/gid.</li>
           <li>The guest command evaluates the config through the module system, builds an activation package, updates <code>/etc/static</code>, links <code>/bin/sh</code> and <code>/usr/bin/env</code>, updates the login script and user profile, and keeps generations under <code>/nix/var/nix/profiles/nixmux</code>.</li>

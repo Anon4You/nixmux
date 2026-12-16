@@ -55,7 +55,6 @@ writeText "login-inner" ''
       echo
       echo "Setting up nixmux with channels..."
       ${nix}/bin/nix-channel --add ${config.build.channel.nixpkgs} nixpkgs
-      ${nix}/bin/nix-channel --update nixpkgs
       ${nix}/bin/nix-channel --add ${config.build.channel.nixmux} nixmux
       ${nix}/bin/nix-channel --update nixmux
 

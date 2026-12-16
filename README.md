@@ -88,9 +88,10 @@ Then start the environment:
 nixmux login
 ```
 
-The first login downloads nixpkgs and nixmux channels, builds the first
-generation, updates `/etc`, installs the guest `nixmux` command, and drops you
-into bash. After that, edit the config and apply it:
+The first login uses the bundled nixpkgs snapshot, updates the nixmux
+channel, builds the first generation, updates `/etc`, installs the guest
+`nixmux` command, and drops you into bash. After that, edit the config and apply
+it:
 
 ```sh
 nixmux switch

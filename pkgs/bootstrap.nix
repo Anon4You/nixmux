@@ -1,6 +1,6 @@
 # Ported from nix-on-droid (MIT). See LICENSE and README credits.
 
-{ runCommand, nixDirectory, bash, pkgs, config, initialPackageInfo }:
+{ runCommand, nixDirectory, bash, pkgs, config, initialPackageInfo, channelsEnv }:
 
 runCommand "bootstrap" { } ''
   mkdir --parents $out/{.l2s,bin,dev/shm,etc,home,root,tmp,usr/{bin,lib/nixmux}}
@@ -13,6 +13,12 @@ runCommand "bootstrap" { } ''
   mkdir --parents $out/nix/var/nix/{profiles,gcroots}/per-user/${config.user.userName}
   ln --symbolic /nix/var/nix/profiles/per-user/${config.user.userName}/profile \
     $out/home/.nix-profile
+
+  # Seed the channels profile with the prebuilt nixpkgs channel.
+  mkdir --parents $out/home/.local/state/nix/profiles $out/home/.nix-defexpr
+  ln --symbolic channels-1-link $out/home/.local/state/nix/profiles/channels
+  ln --symbolic ${channelsEnv} $out/home/.local/state/nix/profiles/channels-1-link
+  ln --symbolic /home/.local/state/nix/profiles/channels $out/home/.nix-defexpr/channels
   install -m 0644 ${config.environment.files.bashrc} $out/home/.bashrc
   install -m 0644 ${../modules/environment/bash_profile.sh} $out/home/.bash_profile
 

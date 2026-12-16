@@ -21,8 +21,11 @@
 
         <h3>First login is slow</h3>
         <p>
-          Downloading and unpacking nixpkgs is CPU-heavy under proot. It can take
-          several minutes. Subsequent logins are much faster.
+          The bootstrap now includes an unpacked nixpkgs snapshot, so first login
+          does not unpack nixpkgs under proot. Extracting the larger bootstrap
+          archive and building the first generation still take time. Later
+          <code>nix-channel --update</code> for nixpkgs unpacks it on-device and
+          can be slow under proot.
         </p>
 
         <h3>Builds get killed</h3>
