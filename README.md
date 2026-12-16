@@ -11,7 +11,7 @@ nixpkgs, `nixmux.conf`, generations, and rollback — right inside Termux.
 [![Release](https://img.shields.io/github/v/release/Anon4You/nixmux?style=flat-square&label=release)](https://github.com/Anon4You/nixmux/releases)
 [![License](https://img.shields.io/badge/license-MIT-67ac09?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%2FTermux%20aarch64%20%7C%20x86__64-3ddc84?style=flat-square&logo=android&logoColor=white)](#requirements)
-[![Nix](https://img.shields.io/badge/Nix-2.20.5-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org)
+[![Nix](https://img.shields.io/badge/Nix-2.35.6-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org)
 [![proot](https://img.shields.io/badge/runtime-proot-8b5cf6?style=flat-square)](#how-it-works)
 
 ## Overview
@@ -35,7 +35,7 @@ binaries from `cache.nixos.org` work inside Termux without a separate Android ap
   through previous generations.
 - **Flakes support** — use a conventional `flake.nix` with
   `nixmux.lib.nixmuxConfiguration`.
-- **Prebuilt bootstrap** — ships an official Nix 2.20.5 store closure, `/bin/sh`,
+- **Prebuilt bootstrap** — ships an official Nix 2.35.6 store closure, `/bin/sh`,
   initial `/etc`, and the guest login script.
 - **Termux-native runtime** — uses Termux's `proot` package instead of building
   or bundling another proot binary.
@@ -50,7 +50,7 @@ binaries from `cache.nixos.org` work inside Termux without a separate Android ap
 - Termux packages:
 
   ```sh
-  pkg install bash coreutils curl tar xz-utils proot
+  pkg install bash coreutils wget tar xz-utils proot
   ```
 
 - Network access on first setup.
@@ -63,8 +63,8 @@ binaries from `cache.nixos.org` work inside Termux without a separate Android ap
 Get the host CLI into Termux's `$PREFIX/bin`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux \
-  -o "$PREFIX/bin/nixmux"
+wget -q --show-progress -O "$PREFIX/bin/nixmux" \
+  https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux
 chmod +x "$PREFIX/bin/nixmux"
 ```
 
@@ -134,7 +134,7 @@ It is a Nix module expression, just like Nix-on-Droid's config:
   environment.motd = "Welcome to nixmux!";
 
   environment.etcBackupExtension = ".bak";
-  system.stateVersion = "24.05";
+  system.stateVersion = "26.11";
 
   # time.timeZone = "Europe/Berlin";
   # environment.sessionVariables.EDITOR = "vim";
@@ -173,7 +173,7 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
   description = "Minimal example of a nixmux configuration using flakes.";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixmux = {
       url = "github:Anon4You/nixmux";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -192,7 +192,7 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
 ## How it works
 
 - `nixmux` host script extracts a bootstrap archive containing an official
-  `nix-2.20.5-<arch>-linux` store closure, `/bin/sh`, initial `/etc`, and the
+  `nix-2.35.6-<arch>-linux` store closure, `/bin/sh`, initial `/etc`, and the
   guest login script.
 - It starts Termux's `proot` with `-r rootfs`, binds Android runtime paths
   (`/dev`, `/proc`, `/sys`, `/system`, `/vendor`, `/apex`, ...), a writable
@@ -209,7 +209,7 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
 ## Build from source
 
 The bootstrap is built by free GitHub Actions on `ubuntu-latest` and published
-as a GitHub release asset when a tag such as `v0.1.0` is pushed:
+as a GitHub release asset when a tag such as `v1.0` is pushed:
 
 ```sh
 nix build .#bootstrap-aarch64 --impure

@@ -70,7 +70,7 @@ Hello, world!</code></pre>
           <li>Enough free space for the Nix store: hundreds of MB to a few GB.</li>
         </ul>
         <p>Install the Termux packages first:</p>
-        <pre><code>pkg install bash coreutils curl tar xz-utils proot</code></pre>
+        <pre><code>pkg install bash coreutils wget tar xz-utils proot</code></pre>
         <p class="note">
           nixmux uses Termux's native <code>proot</code> package. It does not bundle
           or compile its own proot binary.
@@ -80,8 +80,8 @@ Hello, world!</code></pre>
       <section id="install">
         <h2>Install</h2>
         <p>Install the host CLI into Termux's <code>$PREFIX/bin</code>:</p>
-        <pre><code>curl -fsSL https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux \
-  -o "$PREFIX/bin/nixmux"
+        <pre><code>wget -q --show-progress -O "$PREFIX/bin/nixmux" \
+  https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux
 chmod +x "$PREFIX/bin/nixmux"</code></pre>
         <p>Download and install the latest bootstrap for your device:</p>
         <pre><code>nixmux install</code></pre>

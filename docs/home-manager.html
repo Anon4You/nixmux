@@ -22,7 +22,7 @@
           Home Manager integration is optional. Add the matching channel inside
           the guest first, then enable it in the configuration:
         </p>
-        <pre><code>nix-channel --add https://github.com/nix-community/home-manager/archive/release-24.05.tar.gz home-manager
+        <pre><code>nix-channel --add https://github.com/nix-community/home-manager/archive/release-26.11.tar.gz home-manager
 nix-channel --update home-manager</code></pre>
         <pre><code>{ config, lib, pkgs, ... }:
 
@@ -33,7 +33,7 @@ nix-channel --update home-manager</code></pre>
     backupFileExtension = "hm-bak";
 
     config = { ... }: {
-      home.stateVersion = "24.05";
+      home.stateVersion = "26.11";
 
       programs.git = {
         enable = true;

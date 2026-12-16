@@ -2,7 +2,7 @@
   description = "Minimal example of a nixmux configuration using flakes.";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixmux = {
       url = "github:Anon4You/nixmux";

@@ -9,10 +9,18 @@
 
 let
   nativeSystem = if _nativeSystem == null then system else _nativeSystem;
-  nixDirectory = callPackage ./nix-directory.nix { inherit system; };
-  initialPackageInfo = import "${nixDirectory}/nix-support/package-info.nix";
-
   pkgs = import nixpkgs { system = nativeSystem; };
+  targetPkgs = if nativeSystem == system then pkgs else import nixpkgs { system = system; };
+
+  # Official Nix 2.35 tarballs no longer ship bash; add it from nixpkgs.
+  bashClosure = pkgs.closureInfo {
+    rootPaths = [ targetPkgs.bashInteractive ];
+  };
+
+  nixDirectory = callPackage ./nix-directory.nix {
+    inherit system bashClosure;
+  };
+  initialPackageInfo = import "${nixDirectory}/nix-support/package-info.nix";
 
   urlOptionValue = url: envVar:
     let
@@ -36,7 +44,7 @@ let
         pkgs = pkgs.lib.mkForce pkgs; # to override ./modules/nixpkgs/config.nix
       };
 
-      system.stateVersion = "24.05";
+      system.stateVersion = "26.11";
 
       # Fix invoking bash after initial build.
       user.shell = "${initialPackageInfo.bash}/bin/bash";

@@ -6,6 +6,7 @@
 , proot
 , pkgsStatic
 , system
+, bashClosure
 }:
 
 let
@@ -24,12 +25,12 @@ stdenvNoCC.mkDerivation {
   name = "nix-directory";
 
   src = builtins.fetchurl {
-    url = "https://nixos.org/releases/nix/nix-2.20.5/nix-2.20.5-${system}.tar.xz";
+    url = "https://nixos.org/releases/nix/nix-2.35.6/nix-2.35.6-${system}.tar.xz";
     sha256 =
       let
         nixShas = {
-          aarch64-linux = "sha256:168wjfj3xsc8hq1y6cq59iipjp1g9hmj4n5wdn9c47ad9gbc9cvh";
-          x86_64-linux = "sha256:0dax9n562ldj53ap6lz0cwwsfx4d8j1267g9s6lg3zs237yyzw61";
+          aarch64-linux = "sha256-Hxd7Vyuq34wJdQAo8Ef+lDo2FaNPPkpDknNnoeASCAE=";
+          x86_64-linux = "sha256-sSq2SikeQYRrnaN7f1bq+naD3qome6+y7UNECrL0XxM=";
         };
       in
       nixShas.${system};
@@ -42,6 +43,10 @@ stdenvNoCC.mkDerivation {
     mkdir --parents ${buildRootDirectory}/nix/var/nix/db
     cp --recursive store ${buildRootDirectory}/nix/store
 
+    while IFS= read -r path; do
+      cp --recursive "$path" ${buildRootDirectory}/nix/store/
+    done < ${bashClosure}/store-paths
+
     CACERT=$(find ${buildRootDirectory}/nix/store -path '*-nss-cacert-*/ca-bundle.crt' | sed 's,^${buildRootDirectory},,')
     PKG_BASH=$(find ${buildRootDirectory}/nix/store -path '*/bin/bash' | sed 's,^${buildRootDirectory},,')
     PKG_BASH=''${PKG_BASH%/bin/bash}
@@ -50,8 +55,9 @@ stdenvNoCC.mkDerivation {
     PKG_BUSYBOX=$(find ${buildRootDirectory}/nix/store -path '*/bin/busybox' | sed 's,^${buildRootDirectory},,')
     PKG_BUSYBOX=''${PKG_BUSYBOX%/bin/busybox}
 
+    cat .reginfo ${bashClosure}/registration > .reginfo.all
     USER=${config.user.userName} ${prootCommand} "/static-nix/bin/nix-store" --init
-    USER=${config.user.userName} ${prootCommand} "/static-nix/bin/nix-store" --load-db < .reginfo
+    USER=${config.user.userName} ${prootCommand} "/static-nix/bin/nix-store" --load-db < .reginfo.all
 
     cat > package-info.nix <<EOF
     {

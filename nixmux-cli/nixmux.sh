@@ -7,10 +7,25 @@ PATH=@coreutils@/bin:@nix@/bin:${PATH:+:}$PATH
 set -eu
 set -o pipefail
 
+NIXMUX_VERSION="@version@"
 PROFILE_DIRECTORY="/nix/var/nix/profiles/nixmux"
 
+if [[ -t 1 || -t 2 ]] && [[ -z "${NO_COLOR:-}" ]]; then
+    C_RESET=$'\e[0m'; C_BOLD=$'\e[1m'; C_RED=$'\e[1;31m'
+    C_GREEN=$'\e[1;32m'; C_YELLOW=$'\e[1;33m'; C_CYAN=$'\e[1;36m'
+else
+    C_RESET=""; C_BOLD=""; C_RED=""; C_GREEN=""; C_YELLOW=""; C_CYAN=""
+fi
+
+case "$(basename "$0")" in
+    nix-switch) set -- switch "$@" ;;
+    nix-build) set -- build "$@" ;;
+    nix-rollback) set -- rollback "$@" ;;
+    nix-gens) set -- generations "$@" ;;
+esac
+
 function errorEcho() {
-    >&2 echo "$@"
+    >&2 echo "${C_RED}$*${C_RESET}"
 }
 
 function setupPasstroughOpts() {
@@ -39,7 +54,7 @@ function nixActivationPackage() {
 
 
 function doBuild() {
-    echo "Building activation package..."
+    echo "${C_CYAN}Building activation package...${C_RESET}"
     nixActivationPackage build
 }
 
@@ -48,11 +63,12 @@ function doGenerations() {
 }
 
 function doHelp() {
-    echo "Usage: $0 [OPTION] COMMAND"
+    echo "${C_CYAN}Usage: $0 [OPTION] COMMAND${C_RESET}"
     echo
-    echo "Options"
+    echo "${C_BOLD}Options${C_RESET}"
     echo
     echo "  -h|--help         Print this help"
+    echo "  -V|--version      Print the nixmux version"
     echo "  -n|--dry-run      Do a dry run, only prints what actions would be taken"
     echo "  -v|--verbose      Verbose output"
     echo "  -f|--file FILE    Path to config file"
@@ -71,7 +87,7 @@ function doHelp() {
     echo "  --override-input INPUT URL"
     echo "  --show-trace"
     echo
-    echo "Commands"
+    echo "${C_BOLD}Commands${C_RESET}"
     echo
     echo "  generations     Show all generations"
     echo
@@ -89,15 +105,15 @@ function doHelp() {
 
 function doSwitch() {
     if [[ -e "$HOME/.config/nixmux/flake.nix" && -z "${FLAKE_CONFIG_URI}" ]]; then
-        echo -n '~/.config/nixmux/flake.nix exists, '
+        echo -n "${C_YELLOW}~/.config/nixmux/flake.nix exists, "
         echo -n "you might've intended to run "
-        echo '`nixmux switch --flake ~/.config/nixmux`'
+        echo "\`nixmux switch --flake ~/.config/nixmux\`${C_RESET}"
     fi
 
-    echo "Building activation package..."
+    echo "${C_CYAN}Building activation package...${C_RESET}"
     nixActivationPackage build --no-link
 
-    echo "Executing activation script..."
+    echo "${C_CYAN}Executing activation script...${C_RESET}"
     generationDir="$(nixActivationPackage path-info)"
 
     "${generationDir}/activate"
@@ -107,7 +123,7 @@ function doSwitchGeneration() {
     local generationNum=$1
 
     if [[ -x "${PROFILE_DIRECTORY}-${generationNum}-link/activate" ]]; then
-        echo "Executing activation script..."
+        echo "${C_CYAN}Executing activation script...${C_RESET}"
         "${PROFILE_DIRECTORY}-${generationNum}-link/activate"
     else
         errorEcho "Activation was not successful, generation is either broken or already garbage collected."
@@ -148,6 +164,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -h|--help)
             doHelp
+            exit 0
+            ;;
+        -V|--version)
+            echo "nixmux $NIXMUX_VERSION"
             exit 0
             ;;
         -I|--include)

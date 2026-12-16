@@ -3,6 +3,13 @@
 
 set -euo pipefail
 
+NIXMUX_VERSION="1.0"
+if { [ -t 1 ] || [ -t 2 ]; } && [ -z "${NO_COLOR:-}" ]; then
+  C_RESET=$'\033[0m'; C_RED=$'\033[1;31m'; C_GREEN=$'\033[1;32m'
+  C_YELLOW=$'\033[1;33m'; C_CYAN=$'\033[1;36m'
+else
+  C_RESET=""; C_RED=""; C_GREEN=""; C_YELLOW=""; C_CYAN=""
+fi
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 NIXMUX_BASE="${NIXMUX_BASE:-$PREFIX/var/lib/nixmux}"
 NIXMUX_ROOT="$NIXMUX_BASE/rootfs"
@@ -18,7 +25,7 @@ DEFAULT_BOOTSTRAP_URL="https://github.com/Anon4You/nixmux/releases/latest/downlo
 WORK_DIR=""
 
 die() {
-  echo "nixmux: $*" >&2
+  echo "${C_RED}nixmux:${C_RESET} $*" >&2
   exit 1
 }
 
@@ -43,6 +50,9 @@ Usage: nixmux COMMAND [OPTIONS]
 Manage a Nix-on-Droid-style Nix environment inside Termux using proot.
 
 Requires Termux proot: pkg install proot. Supports aarch64 and x86_64.
+
+Options:
+  -V, --version      Print the nixmux version
 
 Commands:
   install            Download and install the bootstrap for this device
@@ -78,13 +88,8 @@ EOF
 
 download() {
   local url="$1" out="$2"
-  if command -v curl >/dev/null 2>&1; then
-    curl -fL --retry 3 --connect-timeout 20 -o "$out" "$url"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -O "$out" "$url"
-  else
-    die "curl or wget is required (pkg install curl)"
-  fi
+  command -v wget >/dev/null 2>&1 || die "wget is required (pkg install wget)"
+  wget -q --show-progress -O "$out" "$url"
 }
 
 sha256_of() {
@@ -168,16 +173,14 @@ cmd_install() {
       *) die "--bootstrap must be an https:// URL or a local file" ;;
     esac
 
-    echo "Downloading $url"
+    echo "${C_CYAN}Downloading${C_RESET} $url"
     download "$url" "$archive" || die "failed to download bootstrap"
 
     # Verify the release checksum when we are using the default release URL.
     if [ -z "$sha256" ] && [ -z "$bootstrap" ] && [ -z "${NIXMUX_BOOTSTRAP_URL:-}" ]; then
-      if download "$url.sha256" "$archive.sha256" 2>/dev/null; then
-        sha256="$(awk '{print $1; exit}' "$archive.sha256")"
-      else
-        echo "nixmux: warning: checksum file not available; skipping verification" >&2
-      fi
+      download "$url.sha256" "$archive.sha256" 2>/dev/null ||
+        die "checksum file not available for $url"
+      sha256="$(awk '{print $1; exit}' "$archive.sha256")"
     fi
   fi
 
@@ -185,11 +188,12 @@ cmd_install() {
     local actual
     actual="$(sha256_of "$archive")" || die "sha256sum is required for checksum verification"
     [ "${actual,,}" = "${sha256,,}" ] || die "bootstrap checksum mismatch"
+    echo "${C_GREEN}Checksum verified.${C_RESET}"
   fi
 
   stage="$work/rootfs"
   mkdir -p "$stage"
-  echo "Extracting bootstrap..."
+  echo "${C_CYAN}Extracting bootstrap...${C_RESET}"
   tar --no-same-owner -xJf "$archive" -C "$stage" ||
     die "failed to extract bootstrap archive"
   chmod -R u+w -- "$stage" 2>/dev/null || true
@@ -205,7 +209,7 @@ cmd_install() {
   mv -- "$stage" "$NIXMUX_ROOT" || die "cannot install rootfs"
 
   cleanup_work
-  echo "Installed nixmux in $NIXMUX_ROOT"
+  echo "${C_GREEN}Installed nixmux in $NIXMUX_ROOT${C_RESET}"
   echo "Run 'nixmux login' to finish the first-time Nix setup."
 }
 
@@ -241,14 +245,14 @@ cmd_remove() {
     case "$answer" in
       y|Y|yes|YES) ;;
       *)
-        echo "Cancelled."
+        echo "${C_YELLOW}Cancelled.${C_RESET}"
         return 0
         ;;
     esac
   fi
 
   remove_tree "$NIXMUX_ROOT"
-  echo "Removed $NIXMUX_ROOT"
+  echo "${C_GREEN}Removed $NIXMUX_ROOT${C_RESET}"
 }
 
 enter_guest() {
@@ -348,7 +352,7 @@ enter_guest() {
     if [ ! -e "$host_home/.nix-profile" ] && [ ! -L "$host_home/.nix-profile" ]; then
       ln -s /nix/var/nix/profiles/per-user/nixmux/profile \
         "$host_home/.nix-profile" 2>/dev/null ||
-        echo "nixmux: warning: could not create $host_home/.nix-profile" >&2
+        echo "${C_YELLOW}nixmux: warning:${C_RESET} could not create $host_home/.nix-profile" >&2
     fi
     args+=(-b "$host_home:/home")
   fi
@@ -401,6 +405,9 @@ shift
 case "$command" in
   -h|--help|help)
     usage
+    ;;
+  -V|--version)
+    echo "nixmux $NIXMUX_VERSION"
     ;;
   install)
     cmd_install "$@"

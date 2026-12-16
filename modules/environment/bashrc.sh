@@ -34,13 +34,6 @@ alias ....='cd ../../..'
 alias c='clear'
 alias q='exit'
 
-# nixmux shortcuts
-alias nix-switch='nixmux switch'
-alias nix-build='nixmux build'
-alias nix-rollback='nixmux rollback'
-alias nix-gens='nixmux generations'
-alias nix-gc='nix-collect-garbage -d'
-
 # Environment defaults
 export LESSHISTFILE=-
 export PAGER="${PAGER:-less}"

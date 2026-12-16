@@ -12,7 +12,7 @@
   # Back up conflicting /etc files instead of failing activation.
   environment.etcBackupExtension = ".bak";
 
-  system.stateVersion = "24.05";
+  system.stateVersion = "26.11";
 
   # Set your time zone
   #time.timeZone = "Europe/Berlin";

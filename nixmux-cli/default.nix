@@ -14,5 +14,17 @@ runCommand
     substituteInPlace $out/bin/nixmux \
       --subst-var-by bash "${bash}" \
       --subst-var-by coreutils "${coreutils}" \
-      --subst-var-by nix "${nix}"
+      --subst-var-by nix "${nix}" \
+      --subst-var-by version "1.0"
+
+    ln -s nixmux $out/bin/nix-switch
+    ln -s nixmux $out/bin/nix-build
+    ln -s nixmux $out/bin/nix-rollback
+    ln -s nixmux $out/bin/nix-gens
+
+    cat > $out/bin/nix-gc <<EOF
+    #!${bash}/bin/bash
+    exec ${nix}/bin/nix-collect-garbage -d "\$@"
+    EOF
+    chmod +x $out/bin/nix-gc
   ''
