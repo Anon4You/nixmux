@@ -75,16 +75,29 @@ Hello, world!</code></pre>
           <li>Network access on first setup.</li>
           <li>Enough free space for the Nix store: hundreds of MB to a few GB.</li>
         </ul>
-        <p>Install the Termux packages first:</p>
+        <p>For a manual install, install the Termux packages first:</p>
         <pre><code>pkg install bash coreutils wget tar xz-utils proot</code></pre>
         <p class="note">
-          nixmux uses Termux's native <code>proot</code> package. It does not bundle
-          or compile its own proot binary.
+          Installing nixmux from TermuxVoid pulls these dependencies in
+          automatically. nixmux uses Termux's native <code>proot</code> package
+          and does not bundle or compile its own proot binary.
         </p>
       </section>
 
       <section id="install">
         <h2>Install</h2>
+        <h3>TermuxVoid (recommended)</h3>
+        <p>
+          nixmux is available from the
+          <a href="https://termuxvoid.github.io">TermuxVoid repository</a>:
+        </p>
+        <pre><code>pkg install nixmux</code></pre>
+        <p>
+          The package installs the host CLI and its Termux dependencies. Then
+          download the latest bootstrap for your device:
+        </p>
+        <pre><code>nixmux install</code></pre>
+        <h3>Manual install</h3>
         <p>Install the host CLI into Termux's <code>$PREFIX/bin</code>:</p>
         <pre><code>wget -q --show-progress -O "$PREFIX/bin/nixmux" \
   https://raw.githubusercontent.com/Anon4You/nixmux/main/bin/nixmux
@@ -125,6 +138,10 @@ chmod +x "$PREFIX/bin/nixmux"</code></pre>
           nixmux is based on the MIT-licensed architecture and modules of
           <a href="https://github.com/nix-community/nix-on-droid">Nix-on-Droid</a>.
           See the repository's <code>LICENSE</code> and <code>AUTHORS</code>.
+        </p>
+        <p>
+          Packaged and distributed by
+          <a href="https://termuxvoid.github.io">TermuxVoid</a>.
         </p>
         <p>MIT licensed.</p>
       </section>

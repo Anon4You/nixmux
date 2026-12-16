@@ -55,7 +55,8 @@ namespaces. It uses proot path translation so standard binaries from
 ## Requirements
 
 - aarch64 or x86_64 Android device with Termux (not the Play Store build).
-- Termux packages:
+- Termux packages. Installing from TermuxVoid pulls these in automatically;
+  otherwise install them manually:
 
   ```sh
   pkg install bash coreutils wget tar xz-utils proot
@@ -67,6 +68,23 @@ namespaces. It uses proot path translation so standard binaries from
 `nixmux` uses Termux's native `proot` package for running the rootfs.
 
 ## Install
+
+### TermuxVoid (recommended)
+
+nixmux is available from the [TermuxVoid repository](https://termuxvoid.github.io):
+
+```sh
+pkg install nixmux
+```
+
+The package installs the host CLI and its Termux dependencies. Then download the
+latest bootstrap for your device:
+
+```sh
+nixmux install
+```
+
+### Manual install
 
 Get the host CLI into Termux's `$PREFIX/bin`:
 
@@ -259,6 +277,8 @@ chmod +x "$PREFIX/bin/nixmux"
 `nixmux` is inspired by and adapts the MIT-licensed architecture and modules of
 [Nix-on-Droid](https://github.com/nix-community/nix-on-droid). See
 [`LICENSE`](LICENSE) and [`AUTHORS`](AUTHORS) for details.
+
+Packaged and distributed by [TermuxVoid](https://termuxvoid.github.io).
 
 MIT — see [`LICENSE`](LICENSE).
 
