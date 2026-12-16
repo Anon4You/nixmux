@@ -15,7 +15,7 @@ runCommand
       --subst-var-by bash "${bash}" \
       --subst-var-by coreutils "${coreutils}" \
       --subst-var-by nix "${nix}" \
-      --subst-var-by version "0.1.2"
+      --subst-var-by version "0.1.3"
 
     ln -s nixmux $out/bin/nix-switch
     ln -s nixmux $out/bin/nix-build
