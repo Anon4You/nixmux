@@ -77,6 +77,9 @@ in
       path = pkgs.buildEnv {
         name = "nixmux-path";
 
+        # nixmux's nix-build shortcut intentionally shadows Nix's nix-build.
+        ignoreCollisions = true;
+
         paths = cfg.packages;
 
         inherit (cfg) extraOutputsToInstall;
