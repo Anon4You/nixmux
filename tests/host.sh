@@ -8,7 +8,7 @@ tmp="$(mktemp -d)"
 trap 'chmod -R u+w "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/src"/{nix/store,usr/lib/nixmux,usr/lib,dev/shm,home,root,tmp,.l2s,etc}
-mkdir -p "$tmp/fakebin"
+mkdir -p "$tmp/fakebin" "$tmp/hosttmp/.X11-unix"
 cat > "$tmp/fakebin/uname" <<'EOF'
 #!/bin/sh
 echo "${FAKE_UNAME_M:-aarch64}"
@@ -57,8 +57,14 @@ if [ ! -r /proc/stat ]; then
   grep -q -- '/usr/lib/nixmux/fakeProcStat:/proc/stat' "$FAKE_PROOT_LOG"
 fi
 grep -qx -- 'LD_PRELOAD=unset' "$FAKE_PROOT_LOG"
+if [ -d /sdcard ]; then
+  grep -qx -- '/sdcard:/sdcard' "$FAKE_PROOT_LOG"
+fi
 test -L "$HOME/.nix-profile"
 test "$(readlink "$HOME/.nix-profile")" = /nix/var/nix/profiles/per-user/nixmux/profile
+
+TMPDIR="$tmp/hosttmp" bash "$ROOT/bin/nixmux" login --shared-tmp --shared-x11 >/dev/null
+grep -qx -- "$tmp/hosttmp:/tmp" "$FAKE_PROOT_LOG"
 
 bash "$ROOT/bin/nixmux" run uname -m >/dev/null
 grep -qx -- 'uname' "$FAKE_PROOT_LOG"

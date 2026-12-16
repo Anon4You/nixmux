@@ -54,15 +54,23 @@ nixmux run --shared-home nixmux switch --flake /home/.config/nixmux</code></pre>
         <p>Other useful options:</p>
         <pre><code>nixmux login -b /sdcard/projects:/projects
 nixmux login -e EDITOR=vim
+nixmux login --shared-tmp
+nixmux login --shared-x11
 nixmux login --isolated
 nixmux run -w /tmp uname -a</code></pre>
         <ul>
           <li><code>--shared-home</code> binds Termux's home to guest <code>/home</code>.</li>
+          <li><code>--shared-tmp</code> binds Termux's tmp directory to guest <code>/tmp</code>.</li>
+          <li><code>--shared-x11</code> implies <code>--shared-tmp</code> and exposes Termux:X11 sockets.</li>
           <li><code>-b SRC:DST</code> adds a custom proot bind mount.</li>
           <li><code>-w DIR</code> sets the initial working directory.</li>
           <li><code>-e K=V</code> sets an environment variable inside the guest.</li>
-          <li><code>--isolated</code> skips binding <code>/storage</code>.</li>
+          <li><code>--isolated</code> skips binding <code>/storage</code> and <code>/sdcard</code>.</li>
         </ul>
+        <p>
+          Without <code>--isolated</code>, <code>/storage</code> and
+          <code>/sdcard</code> are available inside the guest.
+        </p>
       </section>
     </main>
   </div>

@@ -74,7 +74,9 @@ Install options:
 
 Login/run options:
   --shared-home      Bind the Termux home directory to /home
-  --isolated         Do not bind /storage
+  --shared-tmp       Bind the Termux tmp directory to /tmp
+  --shared-x11       Bind Termux's X11 socket too (implies --shared-tmp)
+  --isolated         Do not bind /storage or /sdcard
   -b, --bind SRC:DST Add a custom proot bind mount
   -w, --work-dir DIR Initial working directory inside the rootfs
   -e, --env K=V      Set an environment variable inside the rootfs
@@ -256,7 +258,7 @@ cmd_remove() {
 }
 
 enter_guest() {
-  local isolate=0 shared_home=0 workdir="/home"
+  local isolate=0 shared_home=0 shared_tmp=0 shared_x11=0 workdir="/home"
   local -a binds=() envs=() run=()
 
   if [ "${NIXMUX_SHARED_HOME:-0}" = "1" ]; then
@@ -267,6 +269,15 @@ enter_guest() {
     case "$1" in
       --shared-home)
         shared_home=1
+        shift
+        ;;
+      --shared-tmp)
+        shared_tmp=1
+        shift
+        ;;
+      --shared-x11)
+        shared_tmp=1
+        shared_x11=1
         shift
         ;;
       --isolated)
@@ -324,8 +335,9 @@ enter_guest() {
   local -a args=(-r "$NIXMUX_ROOT" --link2symlink --sysvipc --kill-on-exit
     --cwd="$workdir")
 
-  if [ "$isolate" -eq 0 ] && [ -d /storage ]; then
-    args+=(-b /storage:/storage)
+  if [ "$isolate" -eq 0 ]; then
+    [ -d /storage ] && args+=(-b /storage:/storage)
+    [ -d /sdcard ] && args+=(-b /sdcard:/sdcard)
   fi
   [ -d /system ] && args+=(-b /system:/system)
   [ -d /vendor ] && args+=(-b /vendor:/vendor)
@@ -345,6 +357,15 @@ enter_guest() {
   fi
   if [ ! -r /proc/uptime ] && [ -e "$NIXMUX_ROOT/usr/lib/nixmux/fakeProcUptime" ]; then
     args+=(-b "$NIXMUX_ROOT/usr/lib/nixmux/fakeProcUptime:/proc/uptime")
+  fi
+
+  if [ "$shared_tmp" -eq 1 ]; then
+    local host_tmp="${TMPDIR:-$PREFIX/tmp}"
+    [ -d "$host_tmp" ] || die "shared tmp directory '$host_tmp' not found"
+    args+=(-b "$host_tmp:/tmp")
+    if [ "$shared_x11" -eq 1 ] && [ ! -d "$host_tmp/.X11-unix" ]; then
+      echo "${C_YELLOW}nixmux: warning:${C_RESET} $host_tmp/.X11-unix not found; X11 may not work" >&2
+    fi
   fi
 
   if [ "$shared_home" -eq 1 ]; then

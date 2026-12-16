@@ -107,8 +107,11 @@ nixmux remove                # delete the rootfs (asks first)
 
 By default the guest has a private `/home` inside the rootfs. Use
 `nixmux login --shared-home` (or `nixmux run --shared-home ...`) if you want the
-Termux home directory bound to guest `/home`. You can also add bind mounts with
-`-b SRC:DST` and set inside environment variables with `-e KEY=VALUE`.
+Termux home directory bound to guest `/home`. `/storage` and `/sdcard` are bound
+unless you pass `--isolated`. Use `--shared-tmp` to bind Termux's tmp directory
+to `/tmp`, or `--shared-x11` to do that and make Termux:X11 sockets available.
+You can also add bind mounts with `-b SRC:DST` and set inside environment
+variables with `-e KEY=VALUE`.
 
 ## Configuration: `nixmux.conf`
 
@@ -199,8 +202,8 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
   guest login script.
 - It starts Termux's `proot` with `-r rootfs`, binds Android runtime paths
   (`/dev`, `/proc`, `/sys`, `/system`, `/vendor`, `/apex`, ...), a writable
-  `/dev/shm`, fake `/proc/stat` and `/proc/uptime` when Android blocks them, and
-  optionally `/storage` and custom binds.
+  `/dev/shm`, fake `/proc/stat` and `/proc/uptime` when Android blocks them,
+  `/storage` and `/sdcard`, and optional shared tmp and custom binds.
 - Inside proot, standard `aarch64-linux` or `x86_64-linux` binaries from
   `cache.nixos.org` run normally. Nix uses `sandbox = false`, single-user mode,
   and the device's real Termux uid/gid.
