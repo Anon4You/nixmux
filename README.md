@@ -5,7 +5,8 @@
 **A declarative Nix environment for Termux on Android.**
 
 Reproducible, proot-based Nix userland for aarch64 and x86_64 Termux, with
-nixpkgs, `nixmux.conf`, generations, and rollback — right inside Termux.
+modern Nix 2.35.6, the `nixos-26.11` channel, `nixmux.conf`, generations, and
+rollback — right inside Termux.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Anon4You/nixmux/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Anon4You/nixmux/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Anon4You/nixmux?style=flat-square&label=release)](https://github.com/Anon4You/nixmux/releases)
@@ -40,8 +41,10 @@ namespaces. It uses proot path translation so standard binaries from
   through previous generations.
 - **Flakes support** — use a conventional `flake.nix` with
   `nixmux.lib.nixmuxConfiguration`.
-- **Prebuilt bootstrap** — ships an official Nix 2.35.6 store closure, `/bin/sh`,
-  initial `/etc`, and the guest login script.
+- **Modern Nix and channel** — ships an official Nix 2.35.6 store closure and
+  defaults to the `nixos-26.11` channel.
+- **Prebuilt bootstrap** — includes `/bin/sh`, initial `/etc`, and the guest
+  login script.
 - **Termux-native runtime** — uses Termux's `proot` package instead of building
   or bundling another proot binary.
 - **Private by default** — the guest `/home` lives inside the rootfs. Bind

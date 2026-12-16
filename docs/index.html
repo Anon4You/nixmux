@@ -43,8 +43,9 @@ Hello, world!</code></pre>
         <p>
           nixmux runs a normal <strong>aarch64-linux</strong> or
           <strong>x86_64-linux</strong> Nix and glibc userland inside Termux using
-          proot path translation. It is not full NixOS: there is
-          no systemd, PID 1, root, kernel control, or namespaces.
+          proot path translation. It ships Nix 2.35.6 and defaults to the
+          <code>nixos-26.11</code> channel. It is not full NixOS: there is no
+          systemd, PID 1, root, kernel control, or namespaces.
         </p>
         <p>
           Unlike Nix setups that ship as a separate Android app, nixmux runs
