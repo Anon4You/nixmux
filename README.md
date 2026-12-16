@@ -209,7 +209,7 @@ A minimal flake template is in [`templates/minimal`](templates/minimal):
 ## Build from source
 
 The bootstrap is built by free GitHub Actions on `ubuntu-latest` and published
-as a GitHub release asset when a tag such as `v1.0` is pushed:
+as a GitHub release asset when a tag such as `v0.1.2` is pushed:
 
 ```sh
 nix build .#bootstrap-aarch64 --impure

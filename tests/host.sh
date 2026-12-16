@@ -36,7 +36,7 @@ export HOME="$tmp/hosthome"
 export PATH="$tmp/fakebin:$PATH"
 mkdir -p "$HOME"
 
-bash "$ROOT/bin/nixmux" --version | grep -qx 'nixmux 1.0'
+bash "$ROOT/bin/nixmux" --version | grep -qx 'nixmux 0.1.2'
 
 if bash "$ROOT/bin/nixmux" install --bootstrap "$archive" --sha256 deadbeef >/dev/null 2>&1; then
   echo "expected checksum failure" >&2
