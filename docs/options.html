@@ -74,6 +74,12 @@
           <dt><code>environment.sessionVariables</code><span class="opt-type">attrset</span><span class="opt-default">{ }</span></dt>
           <dd>Environment variables exported at login, for example <code>{ EDITOR = "vim"; }</code>. Values may reference other variables with POSIX syntax.</dd>
 
+          <dt><code>environment.ps1</code><span class="opt-type">null or lines</span><span class="opt-default">colored prompt</span></dt>
+          <dd>Prompt written to the generated <code>~/.bashrc</code>, for example <code>"\\u@\\h:\\w\\$ "</code>. Set to <code>null</code> to leave <code>PS1</code> untouched.</dd>
+
+          <dt><code>environment.shellAliases</code><span class="opt-type">attrset of strings</span><span class="opt-default">common aliases</span></dt>
+          <dd>Aliases written to the generated <code>~/.bashrc</code>, for example <code>{ g = "git"; ll = "ls -lah"; }</code>.</dd>
+
           <dt><code>environment.binSh</code><span class="opt-type">string</span><span class="opt-default">read only</span></dt>
           <dd>Path that <code>/bin/sh</code> points to.</dd>
 

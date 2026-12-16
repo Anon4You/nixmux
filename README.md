@@ -138,6 +138,8 @@ It is a Nix module expression, just like Nix-on-Droid's config:
 
   # time.timeZone = "Europe/Berlin";
   # environment.sessionVariables.EDITOR = "vim";
+  # environment.ps1 = "\\[\\e[1;32m\\]\\u@\\h\\[\\e[0m\\]:\\w\\$ ";
+  # environment.shellAliases.g = "git";
   # nix.extraOptions = ''
   #   experimental-features = nix-command flakes
   # '';
@@ -148,7 +150,8 @@ Then run `nixmux switch` (from Termux or from inside the guest).
 
 Supported modules include `environment.packages`, `environment.etc`,
 `environment.etcBackupExtension`, `environment.sessionVariables`,
-`environment.motd`, `nix.*`, `time.timeZone`, `networking.*`,
+`environment.motd`, `environment.ps1`, `environment.shellAliases`,
+`nix.*`, `time.timeZone`, `networking.*`,
 `home-manager.*` (after adding the home-manager channel), and `user.*`.
 
 ### Flakes

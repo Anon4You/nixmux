@@ -40,6 +40,8 @@
 
   # time.timeZone = "Europe/Berlin";
   # environment.sessionVariables.EDITOR = "vim";
+  # environment.ps1 = "\\[\\e[1;32m\\]\\u@\\h\\[\\e[0m\\]:\\w\\$ ";
+  # environment.shellAliases.g = "git";
   # nix.extraOptions = ''
   #   experimental-features = nix-command flakes
   # '';
@@ -97,9 +99,11 @@
           instead of silently doing nothing.
         </p>
         <p>
-          The default shell setup includes a colored prompt and common aliases in
-          <code>~/.bashrc</code>. It is installed only when the file is missing;
-          edit it freely.
+          The default shell setup includes a colored prompt and common aliases.
+          Activation generates <code>~/.bashrc</code> from
+          <code>environment.ps1</code> and <code>environment.shellAliases</code>,
+          so keep shell customizations in <code>nixmux.conf</code>; manual edits
+          to <code>~/.bashrc</code> are replaced on the next switch.
         </p>
       </section>
     </main>
