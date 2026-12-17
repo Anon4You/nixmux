@@ -2,6 +2,12 @@
 
 { bash, coreutils, lib, nix, runCommand }:
 
+let
+  versionLine = lib.findFirst (line: lib.hasPrefix "NIXMUX_VERSION=" line) ""
+    (lib.splitString "\n" (builtins.readFile ../bin/nixmux));
+  version = lib.removePrefix "NIXMUX_VERSION=\"" (lib.removeSuffix "\"" versionLine);
+in
+
 runCommand
   "nixmux"
 {
@@ -15,7 +21,7 @@ runCommand
       --subst-var-by bash "${bash}" \
       --subst-var-by coreutils "${coreutils}" \
       --subst-var-by nix "${nix}" \
-      --subst-var-by version "0.1.3"
+      --subst-var-by version "${version}"
 
     ln -s nixmux $out/bin/nix-switch
     ln -s nixmux $out/bin/nix-build

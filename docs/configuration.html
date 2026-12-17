@@ -38,7 +38,7 @@
   environment.etcBackupExtension = ".bak";
   system.stateVersion = "26.11";
 
-  # time.timeZone = "Europe/Berlin";
+  # time.timeZone = "Asia/Kolkata";
   # environment.sessionVariables.EDITOR = "vim";
   # environment.ps1 = "\\[\\e[1;32m\\]\\u@\\h\\[\\e[0m\\]:\\w\\$ ";
   # environment.shellAliases.g = "git";
@@ -82,7 +82,7 @@
     experimental-features = nix-command flakes
   '';
 
-  time.timeZone = "Europe/Berlin";
+  time.timeZone = "Asia/Kolkata";
   system.stateVersion = "26.11";
 }</code></pre>
         <p>
@@ -101,9 +101,10 @@
         <p>
           The default shell setup includes a colored prompt and common aliases.
           Activation generates <code>~/.bashrc</code> from
-          <code>environment.ps1</code> and <code>environment.shellAliases</code>,
-          so keep shell customizations in <code>nixmux.conf</code>; manual edits
-          to <code>~/.bashrc</code> are replaced on the next switch.
+          <code>environment.ps1</code> and <code>environment.shellAliases</code>.
+          An existing generated <code>~/.bashrc</code> is updated on the next
+          switch; a custom <code>~/.bashrc</code> is left alone. Remove it if
+          you want nixmux to generate it again.
         </p>
       </section>
     </main>

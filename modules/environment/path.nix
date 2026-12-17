@@ -50,10 +50,12 @@ in
 
         nix_previous="$(command -v nix)"
 
-        nix profile list \
-          | grep 'nixmux-path$' \
-          | cut -d ' ' -f 4 \
-          | xargs -t $DRY_RUN_CMD nix profile remove $VERBOSE_ARG
+        # Human output can contain ANSI color codes even when piped.
+        profile_list="$(nix profile list --json)"
+        if [[ "$profile_list" == *'"nixmux-path"'* ]]; then
+          $DRY_RUN_CMD nix profile remove $VERBOSE_ARG nixmux-path
+        fi
+        unset profile_list
 
         $DRY_RUN_CMD $nix_previous profile install ${cfg.path}
 

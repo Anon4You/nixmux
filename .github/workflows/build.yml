@@ -16,6 +16,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check tag matches nixmux version
+        run: |
+          version="$(sed -n 's/^NIXMUX_VERSION="\(.*\)"$/\1/p' bin/nixmux)"
+          test -n "$version"
+          test "v$version" = "$GITHUB_REF_NAME"
+
       - name: Test host CLI
         run: bash tests/host.sh
 

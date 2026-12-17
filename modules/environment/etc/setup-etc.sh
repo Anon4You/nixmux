@@ -25,6 +25,9 @@ function atomic_symlink() {
 
     mkdir -p "$(dirname "${target_tmp}")"
     ln -sf "${source}" "${target_tmp}"
+    if [[ -d "${target}" && ! -L "${target}" ]]; then
+        rm $VERBOSE_ARG --recursive -- "${target}"
+    fi
     mv -T "${target_tmp}" "${target}"
 }
 
@@ -32,14 +35,14 @@ function atomic_symlink() {
 # configuration files that existed in a previous configuration but not
 # in the current one.
 function cleanup() {
-    local file
-    for file in $(find "${etc}/" -xtype l); do
-        local target="$(readlink "${file}")"
-        if [[ ! -L "${target}" ]]; then
+    local file target
+    while IFS= read -r -d '' file; do
+        target="$(readlink "${file}")"
+        if [[ "${target}" == ${static}/* && ! -L "${target}" ]]; then
             echo "Removing obsolete symlink '${file}'..."
-            rm "${file}"
+            rm -- "${file}"
         fi
-    done
+    done < <(find "${etc}/" -xtype l -print0)
 }
 
 # Returns 0 if the argument points to the files in /etc/static.  That
@@ -56,8 +59,12 @@ function is_static() {
     if [[ -d "${path}" ]]; then
         local file
         for file in "${path}"/*; do
-            is_static "${file}" || return
+            [[ -e "${file}" || -L "${file}" ]] || continue
+            is_static "${file}" || return 1
         done
+        # An empty directory is static because cleanup may have just removed
+        # obsolete links from it, allowing a directory to become a symlink.
+        return 0
     fi
 
     false
@@ -68,25 +75,27 @@ function link() {
         return
     fi
 
-    local name
-    for name in $(find "${new_etc}/" -type l | sed -e "s,^${new_etc}/,,"); do
-        local target="${etc}/${name}"
+    local file name target
+    while IFS= read -r -d '' file; do
+        name="${file#"${new_etc}"/}"
+        target="${etc}/${name}"
 
         mkdir $VERBOSE_ARG -p "$(dirname "${target}")"
 
-        if [[ -e "${target}" ]] && ! is_static "${target}"; then
+        if [[ -e "${target}" || -L "${target}" ]] && ! is_static "${target}"; then
             if [[ -n "${backup_extension}" ]]; then
                 echo "Backing up '${target}' to '${target}${backup_extension}'..."
-                cp "${target}" "${target}${backup_extension}"
+                cp -a -- "${target}" "${target}${backup_extension}"
 
                 atomic_symlink "${static}/${name}" "${target}"
             else
-                echo "Linking of ${target} failed. Please remove this file."
+                echo "Linking of ${target} failed. Please remove this file." >&2
+                return 1
             fi
         else
             atomic_symlink "${static}/${name}" "${target}"
         fi
-    done
+    done < <(find "${new_etc}/" -type l -print0)
 }
 
 # On initial build /etc/static is a directory instead of a symlink

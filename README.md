@@ -166,7 +166,7 @@ It is a Nix module expression:
   environment.etcBackupExtension = ".bak";
   system.stateVersion = "26.11";
 
-  # time.timeZone = "Europe/Berlin";
+  # time.timeZone = "Asia/Kolkata";
   # environment.sessionVariables.EDITOR = "vim";
   # environment.ps1 = "\\[\\e[1;32m\\]\\u@\\h\\[\\e[0m\\]:\\w\\$ ";
   # environment.shellAliases.g = "git";

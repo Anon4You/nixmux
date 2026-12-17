@@ -23,6 +23,7 @@ esac
 RELEASE_ASSET="nixmux-bootstrap-${NIXMUX_ARCH:-unknown}.tar.xz"
 DEFAULT_BOOTSTRAP_URL="https://github.com/Anon4You/nixmux/releases/latest/download/$RELEASE_ASSET"
 WORK_DIR=""
+BACKUP_ROOT=""
 
 die() {
   echo "${C_RED}nixmux:${C_RESET} $*" >&2
@@ -36,6 +37,14 @@ remove_tree() {
 }
 
 cleanup_work() {
+  if [ -n "$BACKUP_ROOT" ] && [ -d "$BACKUP_ROOT" ]; then
+    if [ ! -e "$NIXMUX_ROOT" ]; then
+      mv -- "$BACKUP_ROOT" "$NIXMUX_ROOT" 2>/dev/null || true
+    else
+      remove_tree "$BACKUP_ROOT" 2>/dev/null || true
+    fi
+    BACKUP_ROOT=""
+  fi
   if [ -n "$WORK_DIR" ]; then
     remove_tree "$WORK_DIR"
     WORK_DIR=""
@@ -71,6 +80,7 @@ Install options:
   -r, --reinstall    Replace an existing installation
   --bootstrap URL    Use a custom https:// URL or local .tar.xz file
   --sha256 HASH      Verify the bootstrap archive against HASH
+                     (URL.sha256 is used when present)
 
 Login/run options:
   --shared-home      Bind the Termux home directory to /home
@@ -178,11 +188,16 @@ cmd_install() {
     echo "${C_CYAN}Downloading${C_RESET} $url"
     download "$url" "$archive" || die "failed to download bootstrap"
 
-    # Verify the release checksum when we are using the default release URL.
-    if [ -z "$sha256" ] && [ -z "$bootstrap" ] && [ -z "${NIXMUX_BOOTSTRAP_URL:-}" ]; then
-      download "$url.sha256" "$archive.sha256" 2>/dev/null ||
+    if [ -z "$sha256" ]; then
+      if download "$url.sha256" "$archive.sha256" 2>/dev/null; then
+        sha256="$(awk 'NF {print $1; exit}' "$archive.sha256")"
+        [[ "$sha256" =~ ^[0-9a-fA-F]{64}$ ]] ||
+          die "invalid checksum file for $url"
+      elif [ -z "$bootstrap" ] && [ -z "${NIXMUX_BOOTSTRAP_URL:-}" ]; then
         die "checksum file not available for $url"
-      sha256="$(awk '{print $1; exit}' "$archive.sha256")"
+      else
+        echo "${C_YELLOW}nixmux: warning:${C_RESET} no checksum available for $url; installing unverified" >&2
+      fi
     fi
   fi
 
@@ -206,9 +221,19 @@ cmd_install() {
     "$stage/.l2s" "$stage/nix/var/nix/profiles/per-user/nixmux"
 
   if [ -d "$NIXMUX_ROOT" ]; then
-    remove_tree "$NIXMUX_ROOT" || die "cannot remove old rootfs"
+    local backup_suffix=0
+    BACKUP_ROOT="$NIXMUX_BASE/.rootfs-backup.$$"
+    while [ -e "$BACKUP_ROOT" ]; do
+      backup_suffix=$((backup_suffix + 1))
+      BACKUP_ROOT="$NIXMUX_BASE/.rootfs-backup.$$.$backup_suffix"
+    done
+    mv -- "$NIXMUX_ROOT" "$BACKUP_ROOT" || die "cannot move old rootfs aside"
   fi
   mv -- "$stage" "$NIXMUX_ROOT" || die "cannot install rootfs"
+  if [ -n "$BACKUP_ROOT" ]; then
+    remove_tree "$BACKUP_ROOT" || echo "${C_YELLOW}nixmux: warning:${C_RESET} could not remove $BACKUP_ROOT" >&2
+    BACKUP_ROOT=""
+  fi
 
   cleanup_work
   echo "${C_GREEN}Installed nixmux in $NIXMUX_ROOT${C_RESET}"
@@ -253,6 +278,11 @@ cmd_remove() {
     esac
   fi
 
+  local backup
+  for backup in "$NIXMUX_BASE"/.rootfs-backup.*; do
+    [ -e "$backup" ] || continue
+    remove_tree "$backup"
+  done
   remove_tree "$NIXMUX_ROOT"
   echo "${C_GREEN}Removed $NIXMUX_ROOT${C_RESET}"
 }
@@ -391,13 +421,16 @@ enter_guest() {
   export PROOT_L2S_DIR="$NIXMUX_ROOT/.l2s"
   for e in "${envs[@]}"; do
     case "$e" in
-      *=*) export "$e" ;;
+      *=*) ;;
       *) die "--env expects VAR=VALUE, got '$e'" ;;
     esac
   done
 
-  exec "$PROOT_BIN" "${args[@]}" \
-    /bin/sh /usr/lib/login-inner "${run[@]}"
+  local -a guest=(/bin/sh /usr/lib/login-inner "${run[@]}")
+  if [ "${#envs[@]}" -gt 0 ]; then
+    guest=(/usr/bin/env "${envs[@]}" "${guest[@]}")
+  fi
+  exec "$PROOT_BIN" "${args[@]}" "${guest[@]}"
 }
 
 cmd_run() {

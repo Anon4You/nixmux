@@ -15,8 +15,8 @@ let
     preferLocalBuild = true;
     allowSubstitutes = false;
 
-    sources = map (x: x.source) etc';
-    targets = map (x: x.target) etc';
+    sources = concatStringsSep "\n" (map (x: toString x.source) etc');
+    targets = concatStringsSep "\n" (map (x: x.target) etc');
   };
 
   fileType = types.submodule (

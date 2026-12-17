@@ -111,11 +111,9 @@ function doSwitch() {
     fi
 
     echo "${C_CYAN}Building activation package...${C_RESET}"
-    nixActivationPackage build --no-link
+    generationDir="$(nixActivationPackage build --no-link --print-out-paths)"
 
     echo "${C_CYAN}Executing activation script...${C_RESET}"
-    generationDir="$(nixActivationPackage path-info)"
-
     "${generationDir}/activate"
 }
 
@@ -147,10 +145,12 @@ while [[ $# -gt 0 ]]; do
             COMMAND="$opt"
             ;;
         -f|--file)
+            [[ $# -ge 1 ]] || { errorEcho "$opt needs a value"; exit 1; }
             CONFIG_FILE="$1"
             shift
             ;;
         -F|--flake)
+            [[ $# -ge 1 ]] || { errorEcho "$opt needs a value"; exit 1; }
             PASSTHROUGH_OPTS+=(--extra-experimental-features "flakes nix-command")
             # add "nixmuxConfigurations." as prefix in attribute name, e.g.
             # /path/to/flake#device -> /path/to/flake#nixmuxConfigurations.device
@@ -171,6 +171,7 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         -I|--include)
+            [[ $# -ge 1 ]] || { errorEcho "$opt needs a value"; exit 1; }
             PASSTHROUGH_OPTS+=(-I "$1")
             shift
             ;;
@@ -178,10 +179,12 @@ while [[ $# -gt 0 ]]; do
             export DRY_RUN=1
             ;;
         --option|--override-input)
+            [[ $# -ge 2 ]] || { errorEcho "$opt needs two values"; exit 1; }
             PASSTHROUGH_OPTS+=("$opt" "$1" "$2")
             shift 2
             ;;
         --builders|--cores|--max-jobs)
+            [[ $# -ge 1 ]] || { errorEcho "$opt needs a value"; exit 1; }
             PASSTHROUGH_OPTS+=("$opt" "$1")
             shift
             ;;
@@ -225,7 +228,22 @@ case $COMMAND in
         ;;
     rollback)
         if [[ $(readlink $PROFILE_DIRECTORY) =~ ^nixmux-([0-9]+)-link$ ]]; then
-            doSwitchGeneration $((BASH_REMATCH[1] - 1))
+            current_num=$((BASH_REMATCH[1]))
+            previous_num=""
+            for link in "${PROFILE_DIRECTORY}"-*-link; do
+                if [[ -x "$link/activate" && $(basename "$link") =~ ^nixmux-([0-9]+)-link$ ]]; then
+                    num=$((BASH_REMATCH[1]))
+                    if (( num < current_num )) && { [[ -z "$previous_num" ]] || (( num > previous_num )); }; then
+                        previous_num=$num
+                    fi
+                fi
+            done
+            if [[ -n "$previous_num" ]]; then
+                doSwitchGeneration "$previous_num"
+            else
+                errorEcho "No previous generation available to roll back to."
+                exit 1
+            fi
         else
             errorEcho "Nixmux profile link is broken, please run 'nixmux switch' to fix it."
             exit 1
