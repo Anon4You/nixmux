@@ -44,6 +44,19 @@ in
   config = {
 
     build.activation.installPackages = ''
+      _nix_profile_dir="$(readlink -m "${config.user.home}/.nix-profile" 2>/dev/null || true)"
+      if [[ -z "$_nix_profile_dir" ]]; then
+        _nix_profile_dir="/nix/var/nix/profiles/per-user/${config.user.userName}/profile"
+      fi
+      _nix_profile_dir="$(dirname "$_nix_profile_dir")"
+      if [[ -z "''${DRY_RUN_CMD:-}" ]]; then
+        if [[ ! -w /nix/store || ( -e "$_nix_profile_dir" && ! -w "$_nix_profile_dir" ) ]]; then
+          errorEcho "Nix profile or store is not writable; cannot install packages."
+          errorEcho "Check permissions on /nix/store and $_nix_profile_dir."
+          exit 1
+        fi
+      fi
+
       if [[ -e "${config.user.home}/.nix-profile/manifest.json" ]]; then
         # manual removal and installation as two non-atomical steps is required
         # because of https://github.com/NixOS/nix/issues/6349

@@ -15,6 +15,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Check tag matches nixmux version
         run: |
@@ -54,11 +57,33 @@ jobs:
             nixmux-bootstrap-*.tar.xz*
             bin/nixmux
 
+      - name: Build release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          current="$GITHUB_REF_NAME"
+          previous="$(git tag --list 'v*' --sort=-version:refname | grep -Fvx "$current" | head -n 1 || true)"
+          {
+            echo "## What's changed"
+            echo
+            if [ -n "$previous" ]; then
+              git log --pretty=format:'- %s (%h)' "$previous..$current"
+              echo
+              echo
+              echo "**Full diff:** https://github.com/${GITHUB_REPOSITORY}/compare/${previous}...${current}"
+            else
+              git log --pretty=format:'- %s (%h)' "$current"
+              echo
+            fi
+          } > release-notes.md
+          if ! grep -q '^-' release-notes.md; then
+            printf -- '- Release %s\n' "$current" >> release-notes.md
+          fi
+
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.md
           files: |
             nixmux-bootstrap-*.tar.xz*
             bin/nixmux
-          generate_release_notes: true

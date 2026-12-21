@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-NIXMUX_VERSION="0.1.4"
+NIXMUX_VERSION="0.1.5"
 if { [ -t 1 ] || [ -t 2 ]; } && [ -z "${NO_COLOR:-}" ]; then
   C_RESET=$'\033[0m'; C_RED=$'\033[1;31m'; C_GREEN=$'\033[1;32m'
   C_YELLOW=$'\033[1;33m'; C_CYAN=$'\033[1;36m'
@@ -90,6 +90,7 @@ Login/run options:
   -b, --bind SRC:DST Add a custom proot bind mount
   -w, --work-dir DIR Initial working directory inside the rootfs
   -e, --env K=V      Set an environment variable inside the rootfs
+  --                 Treat the rest as the command to run
 
 Environment:
   NIXMUX_BASE                 Install directory (default: $PREFIX/var/lib/nixmux)
@@ -316,11 +317,19 @@ enter_guest() {
         ;;
       -b|--bind)
         [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs SRC:DST"
+        case "$2" in
+          *:*) ;;
+          *) die "--bind expects SRC:DST, got '$2'" ;;
+        esac
         binds+=("$2")
         shift 2
         ;;
       --bind=*)
         [ -n "${1#*=}" ] || die "--bind needs SRC:DST"
+        case "${1#*=}" in
+          *:*) ;;
+          *) die "--bind expects SRC:DST, got '${1#*=}'" ;;
+        esac
         binds+=("${1#*=}")
         shift
         ;;

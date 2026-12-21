@@ -59,16 +59,19 @@ writeText "login-inner" ''
       ${nix}/bin/nix-channel --update nixmux
 
       DEFAULT_CONFIG=$(${nix}/bin/nix-instantiate --eval --expr "<nixmux/modules/default-config.nix>")
+      # nix-instantiate --eval prints a quoted Nix string literal; strip the quotes.
+      DEFAULT_CONFIG="''${DEFAULT_CONFIG#\"}"
+      DEFAULT_CONFIG="''${DEFAULT_CONFIG%\"}"
 
       echo "Installing first nixmux generation..."
       ${nixCmd} build --no-link --file "<nixmux>" nixmux
-      $(${nixCmd} path-info --file "<nixmux>" nixmux)/bin/nixmux switch --file $DEFAULT_CONFIG
+      $(${nixCmd} path-info --file "<nixmux>" nixmux)/bin/nixmux switch --file "$DEFAULT_CONFIG"
 
       . "${config.user.home}/.nix-profile/etc/profile.d/nixmux-session-init.sh"
 
       echo "Copying default nixmux config..."
       mkdir -p $HOME/.config/nixmux
-      cp $DEFAULT_CONFIG $HOME/.config/nixmux/nixmux.conf
+      cp "$DEFAULT_CONFIG" "$HOME/.config/nixmux/nixmux.conf"
       chmod u+w $HOME/.config/nixmux/nixmux.conf
 
       echo

@@ -54,6 +54,11 @@ function nixActivationPackage() {
 
 
 function doBuild() {
+    if [[ -v DRY_RUN ]]; then
+        echo "${C_CYAN}Dry run: would build activation package:${C_RESET}"
+        nixActivationPackage build --dry-run
+        return
+    fi
     echo "${C_CYAN}Building activation package...${C_RESET}"
     nixActivationPackage build
 }
@@ -110,6 +115,13 @@ function doSwitch() {
         echo "\`nixmux switch --flake ~/.config/nixmux\`${C_RESET}"
     fi
 
+    if [[ -v DRY_RUN ]]; then
+        echo "${C_CYAN}Dry run: would build activation package:${C_RESET}"
+        nixActivationPackage build --dry-run
+        echo "${C_CYAN}Dry run: not executing activation script.${C_RESET}"
+        return
+    fi
+
     echo "${C_CYAN}Building activation package...${C_RESET}"
     generationDir="$(nixActivationPackage build --no-link --print-out-paths)"
 
@@ -121,6 +133,10 @@ function doSwitchGeneration() {
     local generationNum=$1
 
     if [[ -x "${PROFILE_DIRECTORY}-${generationNum}-link/activate" ]]; then
+        if [[ -v DRY_RUN ]]; then
+            echo "${C_CYAN}Dry run: would execute ${PROFILE_DIRECTORY}-${generationNum}-link/activate${C_RESET}"
+            return
+        fi
         echo "${C_CYAN}Executing activation script...${C_RESET}"
         "${PROFILE_DIRECTORY}-${generationNum}-link/activate"
     else

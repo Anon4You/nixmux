@@ -219,6 +219,22 @@ grep -q -- '--print-out-paths' "$tmp/nix.log"
 grep -q -- '--cores 4' "$tmp/nix.log"
 grep -qx -- 'switched' "$tmp/switch.log"
 
+# Guest CLI: dry-run must not execute activation.
+FAKE_NIX_LOG="$tmp/nix-dry.log" FAKE_GENERATION_DIR="$tmp/generation" \
+  bash "$tmp/guest-cli.sh" switch --dry-run >/dev/null
+grep -q -- '--dry-run' "$tmp/nix-dry.log"
+grep -qx -- 'switched' "$tmp/switch.log"  # unchanged
+
+# Host CLI: --bind must be SRC:DST and -- passes command flags through.
+if bash "$ROOT/bin/nixmux" run --bind /tmp >/dev/null 2>&1; then
+  echo "expected bad bind failure" >&2
+  exit 1
+fi
+bash "$ROOT/bin/nixmux" run -- uname -m >/dev/null
+grep -qx -- 'uname' "$FAKE_PROOT_LOG"
+grep -qx -- '-m' "$FAKE_PROOT_LOG"
+
+
 # Guest CLI: rollback with a gap must pick the highest existing older generation.
 bash "$tmp/guest-cli.sh" rollback >/dev/null
 grep -qx -- '1' "$tmp/rollback.log"

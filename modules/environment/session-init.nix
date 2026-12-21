@@ -129,6 +129,7 @@ in
       sessionVariables = {
         HOME = config.user.home;
         USER = config.user.userName;
+        SHELL = "${config.user.shell}";
 
         # To prevent gc warnings of nix, see https://github.com/NixOS/nix/issues/3237
         GC_NPROCS = 1;
